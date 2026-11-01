@@ -37,6 +37,9 @@
     --transition-normal: 0.3s ease;
     --transition-slow: 0.5s ease;
 
+    /* Layout：固定ヘッダーの高さ（枠線込み）。ヘッダーを避ける余白はすべてこの値から計算する */
+    --nav-h: 58px;
+
     /* Shadows */
     --shadow-sm: 0 2px 8px rgba(44, 40, 36, 0.06);
     --shadow-md: 0 4px 20px rgba(44, 40, 36, 0.1);
@@ -55,6 +58,12 @@
 
 html {
     scroll-behavior: smooth;
+}
+
+@media (max-width: 640px) {
+    :root {
+        --nav-h: 50px;
+    }
 }
 
 body {
@@ -76,6 +85,7 @@ body {
     left: 0;
     right: 0;
     z-index: 100;
+    height: var(--nav-h);
     background: var(--color-bg);
     backdrop-filter: none;
     border-bottom: 1px solid var(--color-border);
@@ -84,7 +94,8 @@ body {
 .nav-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0.75rem var(--space-xl);
+    height: 100%;
+    padding: 0.5rem var(--space-xl);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -101,8 +112,8 @@ body {
 
 .nav-logo-mark {
     display: inline-block;
-    width: 56px;
-    height: 56px;
+    width: 40px;
+    height: 40px;
     object-fit: contain;
     flex-shrink: 0;
     vertical-align: middle;
@@ -111,7 +122,7 @@ body {
 .nav-logo-word {
     display: inline-block;
     font-family: var(--font-serif);
-    font-size: 1.65rem;
+    font-size: 1.35rem;
     font-weight: 600;
     letter-spacing: 0.06em;
     color: var(--color-text);
@@ -123,11 +134,11 @@ body {
         gap: 10px;
     }
     .nav-logo-mark {
-        width: 36px;
-        height: 36px;
+        width: 28px;
+        height: 28px;
     }
     .nav-logo-word {
-        font-size: 1.25rem;
+        font-size: 1.1rem;
     }
     .nav-hamburger {
         display: flex;
@@ -191,6 +202,24 @@ body {
     transform: translateY(-1px);
 }
 
+/* タップ領域を44px以上にする（見た目の大きさは変えず、当たり判定だけ広げる） */
+.nav-cta,
+.nav-hamburger {
+    position: relative;
+}
+
+.nav-cta::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+}
+
+.nav-hamburger::after {
+    content: "";
+    position: absolute;
+    inset: -8px -7px;
+}
+
 .nav-login {
     border: 1px solid var(--color-border);
     padding: var(--space-sm) var(--space-md);
@@ -237,7 +266,7 @@ body {
    ============================================= */
 .hero {
     min-height: 100vh;
-    padding: calc(70px + var(--space-2xl)) var(--space-xl) var(--space-3xl);
+    padding: calc(var(--nav-h) + 2.25rem) var(--space-xl) var(--space-3xl);
     display: flex;
     align-items: flex-start;
 }
@@ -321,9 +350,19 @@ body {
     z-index: -1;
 }
 
+/* 書影の高さを画面の高さで抑え、縦長の書影でも「クリックして読む」まで一画面に収める。
+   書影の高さ ≤ 100vh − ヘッダー(--nav-h) − --cover-above
+   --cover-above ＝ 書影より上の余白・週バッジ・日付・残り週数（実測）＋ヒント文(28px)＋下の余白(12px)
+   ・1カラム（〜900px）：48 ＋ 141 ＋ 28 ＋ 12 ＝ 229px
+   ・PC（901px〜）　　：24 ＋ 133 ＋ 28 ＋ 12 ＝ 197px
+   下限280pxは、極端に低い画面で書影が潰れないようにするためのもの */
 .book-cover {
+    --cover-above: 229px;
     max-width: 280px;
+    max-height: max(280px, calc(100vh - var(--nav-h) - var(--cover-above)));
+    max-height: max(280px, calc(100svh - var(--nav-h) - var(--cover-above)));
     height: auto;
+    object-fit: contain;
     border-radius: 4px;
     box-shadow: var(--shadow-book);
     transition: transform var(--transition-slow);
@@ -348,7 +387,7 @@ body {
 @media (min-width: 901px) {
     /* 高さ720px前後の画面でも書影とヒント文が収まるよう、上部の余白を少し詰める */
     .hero {
-        padding-top: calc(70px + 2rem);
+        padding-top: calc(var(--nav-h) + 1.5rem);
     }
 
     .week-badge {
@@ -367,6 +406,7 @@ body {
     }
 
     .book-cover {
+        --cover-above: 197px;
         max-width: 300px;
     }
 }
@@ -850,7 +890,7 @@ body {
    ============================================= */
 .auth-page {
     min-height: 100vh;
-    padding: calc(80px + var(--space-2xl)) var(--space-xl) var(--space-4xl);
+    padding: calc(var(--nav-h) + var(--space-2xl)) var(--space-xl) var(--space-4xl);
 }
 
 .auth-container {
@@ -1026,7 +1066,7 @@ body {
    ============================================= */
 .reading-page {
     min-height: 100vh;
-    padding: calc(80px + var(--space-2xl)) var(--space-xl) var(--space-4xl);
+    padding: calc(var(--nav-h) + var(--space-2xl)) var(--space-xl) var(--space-4xl);
     background: var(--color-bg-warm);
 }
 
@@ -1283,7 +1323,7 @@ body {
     }
 
     .hero {
-        padding: calc(70px + var(--space-2xl)) var(--space-md) var(--space-2xl);
+        padding: calc(var(--nav-h) + var(--space-2xl)) var(--space-md) var(--space-2xl);
     }
 
     .book-title {
@@ -1311,7 +1351,7 @@ body {
     }
 
     .auth-page {
-        padding: calc(70px + var(--space-xl)) var(--space-md) var(--space-2xl);
+        padding: calc(var(--nav-h) + 2.5rem) var(--space-md) var(--space-2xl);
     }
 
     .auth-grid {
@@ -1319,7 +1359,7 @@ body {
     }
 
     .reading-page {
-        padding: calc(70px + var(--space-xl)) var(--space-md) var(--space-2xl);
+        padding: calc(var(--nav-h) + 2.5rem) var(--space-md) var(--space-2xl);
     }
 
     .reading-grid {
