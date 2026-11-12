@@ -135,8 +135,32 @@ function trimSpaces(s) {
   return s.replace(/^ +| +$/g, '');
 }
 
-/** 1つの段落（明示の改行を含まない文字列）を、幅に合わせて行に分ける。 */
-function layoutParagraph(text, fontkitFont, fontSize, maxWidth) {
+// 閉じ括弧（行頭に来てはいけない／文末の記号のすぐ後ろに付く）
+const CLOSERS = '」』）】〉》〕｝］';
+// 「最終行の文字数」を数えるときは、句読点と閉じ括弧を数えない
+const NO_COUNT = new Set(Array.from(HANG + CLOSERS + ' '));
+// 段落の最終行がこの文字数以下なら「孤立行」とみなして調整する
+const SHORT_LAST_LINE = 4;
+// 文の切れ目（この記号のすぐ後ろで折ると、文の区切りで改行できる）
+const SENTENCE_END = '。？！!?';
+
+function visibleLength(line) {
+  let n = 0;
+  for (const ch of line) if (!NO_COUNT.has(ch)) n++;
+  return n;
+}
+
+/**
+ * 1つの段落（明示の改行を含まない文字列）を、幅に合わせて行に分ける。
+ * opts.adjust === false のときは、孤立行の調整（下記の2つのルール）をしない（比較・検証用）。
+ *
+ * 基本は、入るところまで詰めて、禁則を満たす文節の境界で折る。そのうえで、行数を増やさない
+ * 範囲だけ、次の2つを適用する（フォントサイズは変えない）。
+ *  ルール2：文の切れ目（。？！のすぐ後ろ）で折っても行数が増えないなら、そこで折る
+ *  ルール1：最終行が4文字以下（句読点・閉じ括弧は数えない）のとき、前の行の末尾の文節を
+ *           最終行へ送り、幅と禁則を守れるなら採用する（文の切れ目の直後の行は、対象外）
+ */
+function layoutParagraph(text, fontkitFont, fontSize, maxWidth, opts = {}) {
   const chars = Array.from(text);
   const n = chars.length;
   if (n === 0) return [''];
@@ -155,38 +179,117 @@ function layoutParagraph(text, fontkitFont, fontSize, maxWidth) {
   const hang = fontSize; // ぶら下げの許容は1文字分
   const kinsokuOk = (p) => !NO_LINE_START.has(chars[p]) && !NO_LINE_END.has(chars[p - 1]);
 
-  const lines = [];
-  let start = 0;
-  while (start < n) {
-    // この行に入る最後の文字の次（＝次の行の先頭候補）を探す
-    let end = start;
-    while (end < n && width(start, end + 1) <= maxWidth) end++;
-    // 句読点は、1文字分までなら行からぶら下げる
-    if (end < n && HANG.includes(chars[end]) && width(start, end + 1) <= maxWidth + hang) end++;
-    if (end >= n) {
-      lines.push(trimSpaces(chars.slice(start).join('')));
-      break;
+  // 文字の範囲 [a, b) を行に分け、各行の開始位置の配列を返す
+  const breakRange = (a, b) => {
+    const starts = [];
+    let start = a;
+    while (start < b) {
+      starts.push(start);
+      // この行に入る最後の文字の次（＝次の行の先頭候補）を探す
+      let end = start;
+      while (end < b && width(start, end + 1) <= maxWidth) end++;
+      // 句読点は、1文字分までなら行からぶら下げる
+      if (end < b && HANG.includes(chars[end]) && width(start, end + 1) <= maxWidth + hang) end++;
+      if (end >= b) break;
+
+      // ① 文節の境界で、禁則を満たす位置を探す
+      let p = end;
+      while (p > start && !(kinsokuOk(p) && brk.has(p) && !noBreak.has(p))) p--;
+      // ② 見つからなければ、文字単位で（分離禁止は守る）
+      if (p <= start) {
+        p = end;
+        while (p > start && !(kinsokuOk(p) && !noBreak.has(p))) p--;
+      }
+      // ③ それでも無ければ、分離禁止も諦める（行より長い英単語など）
+      if (p <= start) {
+        p = end;
+        while (p > start && !kinsokuOk(p)) p--;
+      }
+      if (p <= start) p = Math.max(start + 1, end);
+      start = p;
+    }
+    return starts;
+  };
+
+  const lineEnd = (starts, i) => (i + 1 < starts.length ? starts[i + 1] : n);
+  const toLines = (starts) => starts.map((s, i) => trimSpaces(chars.slice(s, lineEnd(starts, i)).join('')));
+  // 全ての行が、幅（ぶら下げ分を除く）と禁則を守っているか
+  const allOk = (starts) =>
+    starts.every((s, i) => {
+      const line = chars.slice(s, lineEnd(starts, i)).join('');
+      return lineWithinWidth(trimSpaces(line), fontkitFont, fontSize, maxWidth) && (s === 0 || kinsokuOk(s));
+    });
+
+  let starts = breakRange(0, n);
+
+  if (opts.adjust !== false && starts.length >= 1) {
+    // 文の切れ目（。？！と、続く閉じ括弧の直後）
+    const ends = [];
+    for (let i = 0; i < n; i++) {
+      if (!SENTENCE_END.includes(chars[i])) continue;
+      let e = i + 1;
+      while (e < n && SENTENCE_END.includes(chars[e])) e++;
+      while (e < n && CLOSERS.includes(chars[e])) e++;
+      if (e < n) ends.push(e);
+      i = e - 1;
+    }
+    const sentenceStarts = new Set(ends);
+
+    // ルール2：文の切れ目で折る（行数が増えないときだけ）
+    const assemble = (splits) => {
+      const out = [];
+      let a = 0;
+      for (const e of [...splits, n]) {
+        out.push(...breakRange(a, e));
+        a = e;
+      }
+      return out;
+    };
+    const balance = (st) => {
+      const ws = st.map((s, i) => width(s, lineEnd(st, i)));
+      const mean = ws.reduce((x, y) => x + y, 0) / ws.length;
+      return ws.reduce((x, y) => x + (y - mean) * (y - mean), 0);
+    };
+    if (ends.length) {
+      const all = assemble(ends);
+      if (all.length <= starts.length && allOk(all)) {
+        starts = all; // 全ての文の切れ目で折れる
+      } else {
+        // 1か所だけ、文の切れ目で折る（もっとも行の長さがそろう位置）
+        let best = null;
+        for (const e of ends) {
+          const cand = assemble([e]);
+          if (cand.length > starts.length || !allOk(cand)) continue;
+          const lastShort = visibleLength(chars.slice(cand[cand.length - 1]).join('')) <= SHORT_LAST_LINE ? 1 : 0;
+          const key = [lastShort, balance(cand)];
+          if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && key[1] < best.key[1])) best = { cand, key };
+        }
+        if (best) starts = best.cand;
+      }
     }
 
-    // ① 文節の境界で、禁則を満たす位置を探す
-    let p = end;
-    while (p > start && !(p > start && kinsokuOk(p) && brk.has(p) && !noBreak.has(p))) p--;
-    // ② 見つからなければ、文字単位で（分離禁止は守る）
-    if (p <= start) {
-      p = end;
-      while (p > start && !(kinsokuOk(p) && !noBreak.has(p))) p--;
+    // ルール1：最終行が短いとき、前の行の末尾の文節を最終行へ送る（行数は変えない）
+    let guard = 0;
+    while (starts.length >= 2 && guard++ < 6) {
+      const last = starts.length - 1;
+      const lastText = chars.slice(starts[last]).join('');
+      if (visibleLength(lastText) > SHORT_LAST_LINE) break;
+      if (sentenceStarts.has(starts[last])) break; // 文の切れ目の直後の短い行（「はい。」など）は、そのままにする
+      let moved = false;
+      for (let q = starts[last] - 1; q > starts[last - 1]; q--) {
+        if (!(brk.has(q) && !noBreak.has(q) && kinsokuOk(q))) continue;
+        const cand = starts.slice();
+        cand[last] = q;
+        if (allOk(cand)) {
+          starts = cand;
+          moved = true;
+        }
+        break; // 直前の文節だけを送る（それで駄目なら、この形のまま）
+      }
+      if (!moved) break;
     }
-    // ③ それでも無ければ、分離禁止も諦める（行より長い英単語など）
-    if (p <= start) {
-      p = end;
-      while (p > start && !kinsokuOk(p)) p--;
-    }
-    if (p <= start) p = Math.max(start + 1, end);
-
-    lines.push(trimSpaces(chars.slice(start, p).join('')));
-    start = p;
   }
-  return lines;
+  return toLines(starts);
 }
 
 /** 明示の改行（\n）は必ず守る。その前後の句読点・括弧には、禁則を適用する。 */
@@ -217,10 +320,10 @@ function lineWithinWidth(line, fontkitFont, fontSize, maxWidth) {
   return measureWidth(line, fontkitFont, fontSize) <= maxWidth + allowance + 0.5;
 }
 
-function layoutText(text, fontkitFont, fontSize, maxWidth) {
+function layoutText(text, fontkitFont, fontSize, maxWidth, opts) {
   const lines = [];
   for (const para of splitParagraphs(normalizeText(text))) {
-    lines.push(...layoutParagraph(para, fontkitFont, fontSize, maxWidth));
+    lines.push(...layoutParagraph(para, fontkitFont, fontSize, maxWidth, opts));
   }
   const widthsOk = lines.every((l) => lineWithinWidth(l, fontkitFont, fontSize, maxWidth));
   return { lines, widthsOk };

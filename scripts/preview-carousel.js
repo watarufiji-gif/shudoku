@@ -208,6 +208,70 @@ async function main() {
     check('各行の幅 ≦ 最大幅（ぶら下げ分を除く）｜全パターン×5サイズ', bad.length === 0, bad.slice(0, 3).join(' / '));
   }
 
+  // ── ②' 孤立行（最終行が4文字以下）の調整（Phase 1.1） ──────────────────────
+  {
+    const fontkit = require('fontkit');
+    const { segmentJa } = require('./lib/text-wrap');
+    const font = fontkit.openSync(path.join(ROOT, 'assets/fonts/NotoSansJP-Bold.ttf'));
+    const NO_COUNT = new Set(Array.from(v2.HANG + '」』）】〉》〕｝］ '));
+    const visible = (l) => Array.from(l).filter((ch) => !NO_COUNT.has(ch)).length;
+    const widthOf = (t, size) => (font.layout(t).advanceWidth / font.unitsPerEm) * size;
+
+    // ⑤ の見出し：「週に一冊。／それだけでいい。」になる
+    const c5 = CASES.find((c) => c.key === '5-explicit-newline');
+    const l5 = v2.fitText(c5.headline, 700, 80, 44, MAX_WIDTH, 5);
+    check('⑤「週に一冊。／それだけでいい。」と、文の切れ目で折れる', l5.lines.includes('週に一冊。') && l5.lines.includes('それだけでいい。') && !l5.lines.includes('いい。'), l5.lines.join(' | '));
+    check('⑤ 調整しても行数が増えない（5行以内）', l5.lines.length <= 5, `${l5.lines.length}行`);
+
+    const bases = [
+      '本を読む時間を取り戻すための、いちばん静かな方法。',
+      '今週は、本の読み方そのものを問い直す一冊を。',
+      '忙しい毎日のなかで、一冊だけ静かに読む。',
+      '週に一冊。それだけでいい。',
+      '「読む」とは何か。「書く」とは何か。',
+      '読書の習慣を取り戻すには、まず10冊ではなく、1冊を3日で読み切る。',
+      '自分のペースで読むこと。それがいちばん長く続く。',
+    ];
+    let total = 0, orphanBefore = 0, orphanAfter = 0, moreLines = 0;
+    const missed = [];
+    for (const base of bases) {
+      for (const size of [80, 72, 64, 60, 52, 44]) {
+        for (let k = 0; k <= 20; k++) {
+          const text = FILL.slice(0, k) + base;
+          total += 1;
+          const before = v2.layoutText(text, font, size, MAX_WIDTH, { adjust: false }).lines;
+          const after = v2.layoutText(text, font, size, MAX_WIDTH).lines;
+          if (before.length > 1 && visible(before[before.length - 1]) <= 4) orphanBefore += 1;
+          if (after.length > before.length) moreLines += 1;
+          if (after.length > 1 && visible(after[after.length - 1]) <= 4) {
+            orphanAfter += 1;
+            // 「調整できる場合」＝ 前の行の末尾の文節を送って、幅と禁則を守れる場合。調整できたのに残っていたら失敗
+            const lastStart = Array.from(after.slice(0, -1).join('')).length;
+            const prevStart = Array.from(after.slice(0, -2).join('')).length;
+            const sentenceBreak = '。？！'.includes(Array.from(after[after.length - 2]).pop());
+            if (sentenceBreak) continue;
+            const all = Array.from(text);
+            let idx = 0;
+            const bounds = [];
+            for (const seg of segmentJa(text)) { idx += Array.from(seg).length; bounds.push(idx); }
+            const q = bounds.filter((b) => b > prevStart && b < lastStart).pop();
+            if (q === undefined) continue;
+            const newLast = all.slice(q, all.length).join('');
+            const newPrev = all.slice(prevStart, q).join('');
+            const first = all[q];
+            const kinsokuOk = !v2.NO_LINE_START.has(first) && !v2.NO_LINE_END.has(all[q - 1]);
+            const lastChar = Array.from(newLast).pop();
+            const fits = widthOf(newLast, size) <= MAX_WIDTH + (v2.HANG.includes(lastChar) ? size : 0) + 0.5;
+            if (kinsokuOk && fits && newPrev) missed.push(`「${text}」@${size}`);
+          }
+        }
+      }
+    }
+    check(`最終行が4文字以下になっていない（調整できる場合）｜${total} 通り`, missed.length === 0, missed.slice(0, 2).join(' / '));
+    check(`調整で行数が増えない｜${total} 通り`, moreLines === 0, `${moreLines}件で増加`);
+    console.log(`  （参考）最終行が4文字以下の孤立行：調整なし ${orphanBefore} 通り → 調整あり ${orphanAfter} 通り（/${total}）`);
+  }
+
   // ── ③ 「。」」が連続する文：折り返し位置を1文字ずつずらして全件チェック ───
   {
     let bad = [];
