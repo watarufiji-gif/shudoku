@@ -1,3 +1,4 @@
+-- 旧版。現行は supabase/migrations/（20261119_sns_unify.sql）。
 -- ============================================================
 -- 週読 Instagram自動生成機能 — Supabaseセットアップ用SQL
 -- Supabaseダッシュボード > SQL Editor で実行してください。

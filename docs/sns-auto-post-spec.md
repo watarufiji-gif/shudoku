@@ -346,7 +346,7 @@ netlify/functions/lib/
 | 3 | 内部呼び出しのURL | `process.env.URL`（Netlifyが付ける。netlify dev では localhost）を使う。`SITE_URL` は内部呼び出しに**使わない**。`URL` がなければエラーで止める |
 | 4 | 配信日 | 11/21 = 本を読む本、11/28 = ツバキ文具店（microCMS の予約が正）。運用開始は 11/28 10:05 の「ツバキ文具店」 |
 | 5 | ローカル検証と本番DB | DBは1つなので次の安全策を入れる。① `SNS_DRY_RUN=true` のときは、Meta APIへのPOSTに加えて**Resendのメール通知も送らない**（ログのみ）。② 作る `sns_posts` 行に `is_test=true` を付ける。③ Storage の保存先を `dryrun/` 配下にする。④ `scripts/cleanup-sns-test.js` で `is_test=true` の行と `dryrun/` の画像を消せるようにする。⑤ 管理画面の一覧は、既定で `is_test` を隠す（「テスト表示」トグルで表示）。`subscribers` には一切書かない |
-| 6 | Netlify CLI | `netlify-cli` を devDependency として入れる（`npm i -D netlify-cli`）。`login` と `link` は私が手で行う。Phase 9 で使う |
+| 6 | Netlify CLI | **グローバルインストール**（`npm i -g netlify-cli`）。**リポジトリには入れない**（`package.json` / `package-lock.json` / `netlify.toml` の `NPM_FLAGS` は変えない。本番ビルドへの影響をゼロにするため）。`login` と `link` は私が手で行う。Phase 9 で使う |
 | 7 | DB適用のタイミング | 11/19 に固定しない。**Phase 2 の開始時**に Claude Code が「DB適用待ち」で止まり、私が Cowork の Claude に適用を頼む。本番の旧 `instagram-*` は、今もトークン未設定とタイムアウトで実質動いていないので、push までの間に壊れても影響はない |
 | 8 | 重い処理 | 生成・レンダリング・再レンダリング・公開は、すべて `*-background` 関数にする（`sns-generate-background` / `sns-render-background` / `sns-publish-background`）。画面は状態をポーリングして待つ。**Phase 2 の最初に、Netlify のプランで Background Functions が使えるか確認する**。使えなければ止めて報告する（代わりに GitHub Actions の `workflow_dispatch` で動かす案に切り替える） |
 | 9 | Phase 1 (c) | 補足（subtext）にも `fitText` の fontSize を使う |
