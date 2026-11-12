@@ -15,6 +15,17 @@ const budouxParser = loadDefaultJapaneseParser();
 // 小書き仮名（拗音・促音）、長音記号、閉じ括弧類、句読点など。
 const NO_LINE_START = /^[ぁぃぅぇぉゃゅょっゎゕゖァィゥェォャュョッヮヵヶー」』）】〉》〕｝、。，．・：；！？]/;
 
+/**
+ * 日本語テキストを budoux で文節の配列に分割する（HTML用の escWithWbr と、
+ * サーバー側の画像レンダリング render-carousel.js の両方が使う共通の入口）。
+ * 禁則・ぶら下げなど「どこで折るか」の判断は、呼び出し側が行う。
+ */
+function segmentJa(str) {
+  const text = String(str || '');
+  if (!text) return [];
+  return budouxParser.parse(text);
+}
+
 function esc(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -39,7 +50,7 @@ function esc(str) {
 function escWithWbr(str) {
   const text = String(str || '');
   if (!text) return '';
-  const segments = budouxParser.parse(text);
+  const segments = segmentJa(text);
   let out = '';
   for (let i = 0; i < segments.length; i++) {
     if (i > 0 && !NO_LINE_START.test(segments[i])) out += '<wbr>';
@@ -48,4 +59,4 @@ function escWithWbr(str) {
   return out;
 }
 
-module.exports = { esc, escWithWbr };
+module.exports = { esc, escWithWbr, segmentJa };

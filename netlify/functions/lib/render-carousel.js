@@ -4,6 +4,11 @@
  * Instagramカルーセル画像（10枚）をサーバーサイドでレンダリングするモジュール。
  * satori（レイアウト→SVG）+ @resvg/resvg-js（SVG→PNG）+ sharp（PNG→JPEG）の組み合わせ。
  * 外部の画像生成AIは使わず、ブランドテンプレートにテキストを流し込むだけ。
+ * 書影（Amazon画像など）は権利と法人スポンサー審査の観点から、画像には描かない。
+ *
+ * 折り返しは budoux の文節（segmentJa）を使い、禁則処理（行頭禁止・行末禁止・ぶら下げ・
+ * 分離禁止）を自前で行う。1行ずつ nowrap の要素として satori に渡し、satori 側で
+ * 再折り返しされないようにしている。
  *
  * config.yaml 相当のブランド設定はここでは BRAND 定数として保持する。
  * 週読サイトの管理ダッシュボード（admin.html）と同じ配色を踏襲。
@@ -16,6 +21,7 @@ const sharp = require('sharp');
 const fontkit = require('fontkit');
 const path = require('path');
 const { loadFonts } = require('./fonts');
+const { segmentJa } = require('../../../scripts/lib/text-wrap');
 
 const WIDTH = 1080;
 const HEIGHT = 1350; // 4:5 比率（Instagramフィードで最も表示面積が大きい）
@@ -23,7 +29,7 @@ const MARGIN = 96;
 
 const BRAND = {
   name: '週読',
-  handle: '@shudoku_jp', // 実際のIDが決まったら書き換えてください
+  handle: '@syudoku_official',
   background: '#F6F5F1',
   text: '#2C2824',
   muted: '#8A847C',
@@ -51,37 +57,237 @@ function measureWidth(text, fontkitFont, fontSize) {
   return (run.advanceWidth / fontkitFont.unitsPerEm) * fontSize;
 }
 
-/** 日本語向け：文字単位で折り返す（改行コードは尊重する）。Pythonの_wrap_textと同等ロジック。 */
-function wrapText(text, fontkitFont, fontSize, maxWidth) {
-  const lines = [];
-  for (const rawLine of String(text).split('\n')) {
-    if (rawLine === '') { lines.push(''); continue; }
-    let current = '';
-    for (const ch of rawLine) {
-      const trial = current + ch;
-      if (measureWidth(trial, fontkitFont, fontSize) > maxWidth && current) {
-        lines.push(current);
-        current = ch;
-      } else {
-        current = trial;
-      }
+// ── 禁則処理 ──────────────────────────────────────────────────────────────
+
+// ぶら下げ：行の幅を超えても、その行にとどめてよい句読点（許容は1文字分）
+const HANG = '。、，．';
+// 行頭禁止：行頭に来てはいけない文字（句読点・閉じ括弧・小書き仮名・長音・「…」など）
+const NO_LINE_START = new Set(
+  Array.from(
+    HANG + 'ぁぃぅぇぉゃゅょっゎゕゖァィゥェォャュョッヮヵヶー」』）】〉》〕｝］・：；！？…‥)]},.!?:;'
+  )
+);
+// 行末禁止：行末に残してはいけない文字（開き括弧）
+const NO_LINE_END = new Set(Array.from('「『（【〈《〔｛［([{'));
+// 明示の改行の前後で、前の段落の末尾へ寄せる文字（句読点と閉じ括弧）
+const MOVE_TO_PREV = new Set(Array.from(HANG + '」』）】〉》〕｝］！？'));
+
+// 分離禁止：次のものは、1行に入るかぎり途中で折らない
+//  ・数字＋単位（10冊、3日、3.5倍 など）  ・英単語・数字の連なり  ・「——」「……」の連続
+const UNIT =
+  '(?:ヶ月|か月|ヵ月|カ月|時間|文字|ページ|冊|日|週|年|月|分|秒|人|個|枚|回|つ|倍|割|歳|件|本|章|点|位|号|階|品|名|社|万|千|百|円|％|%|度|行|匹|頭|杯|軒|台|曲)';
+const NUM = '[0-9０-９]+(?:[.,][0-9０-９]+)*';
+const ALNUM = '[A-Za-zＡ-Ｚａ-ｚ0-9０-９]';
+const PROTECT_SOURCE = `${NUM}${UNIT}|${ALNUM}+(?:['’.\\-]${ALNUM}+)*|—{2,}|…{2,}|―{2,}|‥{2,}`;
+
+/** フォントに無い罫線「─」（U+2500）は、「—」（U+2014）に置き換える。 */
+function normalizeText(text) {
+  return String(text == null ? '' : text)
+    .replace(/\r\n?/g, '\n')
+    .replace(/─/g, '—');
+}
+
+/** フォントにグリフが無い文字の一覧（描画すると「豆腐」になる文字）。 */
+function findMissingGlyphs(text) {
+  const { regular } = getFontkitFonts();
+  const missing = new Set();
+  for (const ch of String(text)) {
+    if (ch === '\n' || ch === ' ' || ch === ' ') continue;
+    if (!regular.hasGlyphForCodePoint(ch.codePointAt(0))) missing.add(ch);
+  }
+  return [...missing];
+}
+
+/** 折れる位置（budoux の文節境界）と、折ってはいけない位置（分離禁止）を求める。 */
+function analyze(text, chars) {
+  const brk = new Set();
+  let idx = 0;
+  for (const seg of segmentJa(text)) {
+    idx += Array.from(seg).length;
+    if (idx < chars.length) brk.add(idx);
+  }
+
+  // UTF-16 のオフセットを、文字（コードポイント）の番号に変換する表
+  const u16ToCp = new Array(text.length + 1).fill(0);
+  let cp = 0;
+  for (let i = 0; i < text.length; ) {
+    const len = text.codePointAt(i) > 0xffff ? 2 : 1;
+    for (let k = 0; k < len; k++) u16ToCp[i + k] = cp;
+    i += len;
+    cp += 1;
+  }
+  u16ToCp[text.length] = cp;
+
+  const noBreak = new Set();
+  const re = new RegExp(PROTECT_SOURCE, 'g');
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    if (m[0].length === 0) { re.lastIndex += 1; continue; }
+    const from = u16ToCp[m.index];
+    const to = u16ToCp[m.index + m[0].length];
+    for (let p = from + 1; p < to; p++) noBreak.add(p);
+  }
+  return { brk, noBreak };
+}
+
+/** 行頭・行末の半角スペース（英単語の区切り）は表示しない。 */
+function trimSpaces(s) {
+  return s.replace(/^ +| +$/g, '');
+}
+
+/** 1つの段落（明示の改行を含まない文字列）を、幅に合わせて行に分ける。 */
+function layoutParagraph(text, fontkitFont, fontSize, maxWidth) {
+  const chars = Array.from(text);
+  const n = chars.length;
+  if (n === 0) return [''];
+
+  const { brk, noBreak } = analyze(text, chars);
+  const memo = new Map();
+  const width = (a, b) => {
+    const key = a * 100000 + b;
+    let v = memo.get(key);
+    if (v === undefined) {
+      v = measureWidth(chars.slice(a, b).join(''), fontkitFont, fontSize);
+      memo.set(key, v);
     }
-    if (current) lines.push(current);
+    return v;
+  };
+  const hang = fontSize; // ぶら下げの許容は1文字分
+  const kinsokuOk = (p) => !NO_LINE_START.has(chars[p]) && !NO_LINE_END.has(chars[p - 1]);
+
+  const lines = [];
+  let start = 0;
+  while (start < n) {
+    // この行に入る最後の文字の次（＝次の行の先頭候補）を探す
+    let end = start;
+    while (end < n && width(start, end + 1) <= maxWidth) end++;
+    // 句読点は、1文字分までなら行からぶら下げる
+    if (end < n && HANG.includes(chars[end]) && width(start, end + 1) <= maxWidth + hang) end++;
+    if (end >= n) {
+      lines.push(trimSpaces(chars.slice(start).join('')));
+      break;
+    }
+
+    // ① 文節の境界で、禁則を満たす位置を探す
+    let p = end;
+    while (p > start && !(p > start && kinsokuOk(p) && brk.has(p) && !noBreak.has(p))) p--;
+    // ② 見つからなければ、文字単位で（分離禁止は守る）
+    if (p <= start) {
+      p = end;
+      while (p > start && !(kinsokuOk(p) && !noBreak.has(p))) p--;
+    }
+    // ③ それでも無ければ、分離禁止も諦める（行より長い英単語など）
+    if (p <= start) {
+      p = end;
+      while (p > start && !kinsokuOk(p)) p--;
+    }
+    if (p <= start) p = Math.max(start + 1, end);
+
+    lines.push(trimSpaces(chars.slice(start, p).join('')));
+    start = p;
   }
   return lines;
 }
 
-/** 行数が収まるまでフォントサイズを段階的に縮小し、折り返し済みテキストを返す。 */
+/** 明示の改行（\n）は必ず守る。その前後の句読点・括弧には、禁則を適用する。 */
+function splitParagraphs(text) {
+  const paras = String(text).split('\n');
+  for (let i = 0; i < paras.length - 1; i++) {
+    // 次の段落が、閉じ括弧・句読点で始まるなら、前の段落の末尾へ寄せる
+    while (paras[i] !== '' && paras[i + 1] !== '' && MOVE_TO_PREV.has(Array.from(paras[i + 1])[0])) {
+      const chars = Array.from(paras[i + 1]);
+      paras[i] += chars.shift();
+      paras[i + 1] = chars.join('');
+    }
+    // 前の段落が、開き括弧で終わるなら、次の段落の先頭へ寄せる
+    while (paras[i] !== '' && paras[i + 1] !== '' && NO_LINE_END.has(Array.from(paras[i]).pop())) {
+      const chars = Array.from(paras[i]);
+      const last = chars.pop();
+      paras[i] = chars.join('');
+      paras[i + 1] = last + paras[i + 1];
+    }
+  }
+  return paras;
+}
+
+/** 行の幅が許容内か（ぶら下げの句読点は、1文字分まで幅を超えてよい）。 */
+function lineWithinWidth(line, fontkitFont, fontSize, maxWidth) {
+  const last = Array.from(line).pop();
+  const allowance = last && HANG.includes(last) ? fontSize : 0;
+  return measureWidth(line, fontkitFont, fontSize) <= maxWidth + allowance + 0.5;
+}
+
+function layoutText(text, fontkitFont, fontSize, maxWidth) {
+  const lines = [];
+  for (const para of splitParagraphs(normalizeText(text))) {
+    lines.push(...layoutParagraph(para, fontkitFont, fontSize, maxWidth));
+  }
+  const widthsOk = lines.every((l) => lineWithinWidth(l, fontkitFont, fontSize, maxWidth));
+  return { lines, widthsOk };
+}
+
+/**
+ * 行数と幅が収まるまでフォントサイズを段階的（4px刻み）に縮小し、折り返し済みの行と
+ * 実際に使うフォントサイズを返す。最小サイズまで縮めても収まらないときは、止めずに
+ * そのサイズで返し、overflow: true を付ける。
+ */
 function fitText(text, weight, startSize, minSize, maxWidth, maxLines) {
   const { bold, regular } = getFontkitFonts();
   const fontkitFont = weight === 700 ? bold : regular;
   let size = startSize;
-  let lines = wrapText(text, fontkitFont, size, maxWidth);
-  while (lines.length > maxLines && size > minSize) {
-    size -= 4;
-    lines = wrapText(text, fontkitFont, size, maxWidth);
+  for (;;) {
+    const { lines, widthsOk } = layoutText(text, fontkitFont, size, maxWidth);
+    const fits = lines.length <= maxLines && widthsOk;
+    if (fits || size <= minSize) {
+      return {
+        lines,
+        text: lines.join('\n'),
+        fontSize: size,
+        overflow: !fits,
+        overflowReason: fits ? null : lines.length > maxLines ? 'lines' : 'width',
+      };
+    }
+    size = Math.max(minSize, size - 4);
   }
-  return { text: lines.join('\n'), fontSize: size };
+}
+
+// ── 描画 ──────────────────────────────────────────────────────────────────
+
+/** 折り返し済みの行を、1行1要素（nowrap）の縦並びにする。satori に再折り返しさせない。 */
+function textBlock(block, { fontWeight, color, lineHeight, marginTop, opacity }) {
+  const lineHeightPx = Math.round(block.fontSize * lineHeight);
+  return {
+    type: 'div',
+    props: {
+      style: {
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+        fontSize: block.fontSize, fontWeight, color, lineHeight,
+        ...(marginTop ? { marginTop } : {}),
+        ...(opacity ? { opacity } : {}),
+      },
+      children: block.lines.map((line) => ({
+        type: 'div',
+        props: {
+          style: {
+            display: 'flex', justifyContent: 'center', whiteSpace: 'nowrap',
+            height: lineHeightPx, lineHeight: `${lineHeightPx}px`,
+          },
+          children: line === '' ? ' ' : line,
+        },
+      })),
+    },
+  };
+}
+
+/** 各スライドの見出し・補足を fitText にかけ、使うサイズ・折り返し済みの行・警告をまとめる。 */
+function fitBlocks(slide, h, s, maxWidth) {
+  const headline = fitText(slide.headline, 700, h.start, h.min, maxWidth, h.maxLines);
+  const subtext = slide.subtext ? fitText(slide.subtext, 400, s.start, s.min, maxWidth, s.maxLines) : null;
+  const overflow = [];
+  if (headline.overflow) overflow.push('headline');
+  if (subtext && subtext.overflow) overflow.push('subtext');
+  const missing = findMissingGlyphs(normalizeText(`${slide.headline || ''}${slide.subtext || ''}`));
+  return { headline, subtext, overflow, missing };
 }
 
 function footer(index, total, showBrand = true, color = BRAND.muted) {
@@ -102,8 +308,8 @@ function footer(index, total, showBrand = true, color = BRAND.muted) {
 
 function hookSlide(slide, total) {
   const maxWidth = WIDTH - MARGIN * 2;
-  const headline = fitText(slide.headline, 700, 80, 44, maxWidth, 5);
-  return {
+  const fit = fitBlocks(slide, { start: 80, min: 44, maxLines: 5 }, { start: 32, min: 24, maxLines: 3 }, maxWidth);
+  const element = {
     type: 'div',
     props: {
       style: {
@@ -120,25 +326,8 @@ function hookSlide(slide, total) {
               alignItems: 'center', textAlign: 'center',
             },
             children: [
-              {
-                type: 'div',
-                props: {
-                  style: {
-                    fontSize: headline.fontSize, fontWeight: 700, color: BRAND.text,
-                    lineHeight: 1.35, whiteSpace: 'pre-wrap',
-                  },
-                  children: headline.text,
-                },
-              },
-              slide.subtext
-                ? {
-                    type: 'div',
-                    props: {
-                      style: { fontSize: 32, color: BRAND.muted, marginTop: 28, whiteSpace: 'pre-wrap' },
-                      children: fitText(slide.subtext, 400, 32, 24, maxWidth, 3).text,
-                    },
-                  }
-                : null,
+              textBlock(fit.headline, { fontWeight: 700, color: BRAND.text, lineHeight: 1.35 }),
+              fit.subtext ? textBlock(fit.subtext, { fontWeight: 400, color: BRAND.muted, lineHeight: 1.4, marginTop: 28 }) : null,
             ].filter(Boolean),
           },
         },
@@ -155,12 +344,13 @@ function hookSlide(slide, total) {
       ],
     },
   };
+  return { element, fit };
 }
 
 function pointSlide(slide, total) {
   const maxWidth = WIDTH - MARGIN * 2;
-  const headline = fitText(slide.headline, 700, 60, 36, maxWidth, 6);
-  return {
+  const fit = fitBlocks(slide, { start: 60, min: 36, maxLines: 6 }, { start: 30, min: 22, maxLines: 3 }, maxWidth);
+  const element = {
     type: 'div',
     props: {
       style: {
@@ -186,25 +376,8 @@ function pointSlide(slide, total) {
               alignItems: 'center', textAlign: 'center',
             },
             children: [
-              {
-                type: 'div',
-                props: {
-                  style: {
-                    fontSize: headline.fontSize, fontWeight: 700, color: BRAND.text,
-                    lineHeight: 1.4, whiteSpace: 'pre-wrap',
-                  },
-                  children: headline.text,
-                },
-              },
-              slide.subtext
-                ? {
-                    type: 'div',
-                    props: {
-                      style: { fontSize: 30, color: BRAND.muted, marginTop: 26, whiteSpace: 'pre-wrap' },
-                      children: fitText(slide.subtext, 400, 30, 22, maxWidth, 3).text,
-                    },
-                  }
-                : null,
+              textBlock(fit.headline, { fontWeight: 700, color: BRAND.text, lineHeight: 1.4 }),
+              fit.subtext ? textBlock(fit.subtext, { fontWeight: 400, color: BRAND.muted, lineHeight: 1.4, marginTop: 26 }) : null,
             ].filter(Boolean),
           },
         },
@@ -212,12 +385,13 @@ function pointSlide(slide, total) {
       ],
     },
   };
+  return { element, fit };
 }
 
 function ctaSlide(slide, total) {
   const maxWidth = WIDTH - MARGIN * 2;
-  const headline = fitText(slide.headline, 700, 66, 40, maxWidth, 5);
-  return {
+  const fit = fitBlocks(slide, { start: 66, min: 40, maxLines: 5 }, { start: 32, min: 24, maxLines: 3 }, maxWidth);
+  const element = {
     type: 'div',
     props: {
       style: {
@@ -231,24 +405,9 @@ function ctaSlide(slide, total) {
           props: {
             style: { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' },
             children: [
-              {
-                type: 'div',
-                props: {
-                  style: {
-                    fontSize: headline.fontSize, fontWeight: 700, color: BRAND.ctaText,
-                    lineHeight: 1.35, whiteSpace: 'pre-wrap',
-                  },
-                  children: headline.text,
-                },
-              },
-              slide.subtext
-                ? {
-                    type: 'div',
-                    props: {
-                      style: { fontSize: 32, color: BRAND.ctaText, opacity: 0.85, marginTop: 28, whiteSpace: 'pre-wrap' },
-                      children: fitText(slide.subtext, 400, 32, 24, maxWidth, 3).text,
-                    },
-                  }
+              textBlock(fit.headline, { fontWeight: 700, color: BRAND.ctaText, lineHeight: 1.35 }),
+              fit.subtext
+                ? textBlock(fit.subtext, { fontWeight: 400, color: BRAND.ctaText, lineHeight: 1.4, marginTop: 28, opacity: 0.85 })
                 : null,
             ].filter(Boolean),
           },
@@ -267,17 +426,29 @@ function ctaSlide(slide, total) {
       ],
     },
   };
+  return { element, fit };
 }
 
-function buildSlideElement(slide, total) {
+/** スライド1枚の要素と、折り返し結果（fit）を返す。 */
+function buildSlide(slide, total) {
   if (slide.role === 'hook') return hookSlide(slide, total);
   if (slide.role === 'cta') return ctaSlide(slide, total);
   return pointSlide(slide, total);
 }
 
+function buildSlideElement(slide, total) {
+  return buildSlide(slide, total).element;
+}
+
 /**
  * slides: [{ index, role: 'hook'|'point'|'cta', headline, subtext }]
- * 戻り値: JPEGバッファの配列（indexの昇順）
+ * 戻り値: [{ index, buffer, overflow, overflowParts, layout }] の配列（indexの昇順）。
+ *   ・buffer: JPEGバッファ
+ *   ・overflow: 最小サイズまで縮めても行数・幅が収まらなかったスライドは true
+ *     （止めずにそのまま描画する。管理画面で警告を出すために、スライド番号 index と一緒に返す）
+ *   ・overflowParts: 収まらなかった部分（'headline' / 'subtext'）
+ *   ・layout: 実際に使ったフォントサイズと折り返し済みの行
+ * 配列自体にも overflowSlides（収まらなかったスライド番号の一覧）を付ける。
  */
 async function renderCarousel(slides) {
   const fonts = loadFonts();
@@ -286,14 +457,49 @@ async function renderCarousel(slides) {
 
   const buffers = [];
   for (const slide of sorted) {
-    const el = buildSlideElement(slide, total);
-    const svg = await satori(el, { width: WIDTH, height: HEIGHT, fonts });
+    const { element, fit } = buildSlide(slide, total);
+
+    if (fit.missing.length) {
+      console.warn(`[render-carousel] スライド${slide.index}: フォントに無い文字があります: ${fit.missing.join(' ')}`);
+    }
+    if (fit.overflow.length) {
+      console.warn(
+        `[render-carousel] スライド${slide.index}: 最小サイズでも収まりません（${fit.overflow.join('・')}）。そのまま描画します。`
+      );
+    }
+
+    const svg = await satori(element, { width: WIDTH, height: HEIGHT, fonts });
     const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: WIDTH } });
     const png = resvg.render().asPng();
     const jpeg = await sharp(png).jpeg({ quality: 92 }).toBuffer();
-    buffers.push({ index: slide.index, buffer: jpeg });
+    buffers.push({
+      index: slide.index,
+      buffer: jpeg,
+      overflow: fit.overflow.length > 0,
+      overflowParts: fit.overflow,
+      layout: {
+        headline: { fontSize: fit.headline.fontSize, lines: fit.headline.lines },
+        subtext: fit.subtext ? { fontSize: fit.subtext.fontSize, lines: fit.subtext.lines } : null,
+      },
+    });
   }
+  buffers.overflowSlides = buffers.filter((b) => b.overflow).map((b) => b.index);
   return buffers;
 }
 
-module.exports = { renderCarousel, WIDTH, HEIGHT, BRAND };
+module.exports = {
+  renderCarousel,
+  WIDTH,
+  HEIGHT,
+  BRAND,
+  // 検証用（scripts/preview-carousel.js）
+  fitText,
+  layoutText,
+  normalizeText,
+  buildSlide,
+  buildSlideElement,
+  HANG,
+  NO_LINE_START,
+  NO_LINE_END,
+  PROTECT_SOURCE,
+};
