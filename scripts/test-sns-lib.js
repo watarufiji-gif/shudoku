@@ -55,19 +55,22 @@ async function assertRejects(fn, includes, msg) {
   throw new Error(`${msg || 'エラーになるはず'}が、成功しました`);
 }
 
-/** console.log / warn を捕まえる。 */
+/** console.log / warn / error を捕まえる。 */
 async function captureConsole(fn) {
   const logs = [];
   const origLog = console.log;
   const origWarn = console.warn;
+  const origError = console.error;
   console.log = (...a) => logs.push(a.join(' '));
   console.warn = (...a) => logs.push(a.join(' '));
+  console.error = (...a) => logs.push(a.join(' '));
   try {
     const value = await fn();
     return { value, logs };
   } finally {
     console.log = origLog;
     console.warn = origWarn;
+    console.error = origError;
   }
 }
 
@@ -92,7 +95,7 @@ async function withFetch(handler, fn) {
 
 /** supabase-js の、このテストで使う範囲だけの代役（メモリ上の表）。 */
 function fakeSupabase(initial = {}) {
-  const db = { sns_posts: [], sns_publications: [], app_settings: [], ...initial };
+  const db = { sns_posts: [], sns_publications: [], app_settings: [], _failUpdate: null, ...initial };
   function builder(table) {
     const st = { op: 'select', filters: [], patch: null, selectCalled: false, single: false, row: null, opts: null };
     const api = {
@@ -114,6 +117,9 @@ function fakeSupabase(initial = {}) {
         return { data: null, error: null };
       }
       if (st.op === 'update') {
+        // テスト用：特定の更新だけ、supabase-js と同じく「例外ではなく { error } を返す」失敗にする
+        const injected = db._failUpdate ? db._failUpdate(table, st.patch) : null;
+        if (injected) return { data: null, error: { message: injected } };
         rows.forEach((r) => Object.assign(r, st.patch)); // 同期で行うので、競合しても1件しか通らない
         if (!st.selectCalled) return { data: null, error: null };
         return { data: st.single ? rows[0] || null : rows, error: null };
@@ -126,7 +132,7 @@ function fakeSupabase(initial = {}) {
     }
     return api;
   }
-  return { from: builder, _db: db };
+  return { from: builder, _db: db, failUpdates: (fn) => { db._failUpdate = fn; } };
 }
 
 const FUTURE = () => new Date(Date.now() + 30 * 86400000).toISOString();
@@ -268,6 +274,8 @@ test('Instagram: 状態確認は FINISHED まで待ってから公開し、perma
     result = await ig.publishCarousel({ igUserId: 'IG1', accessToken: 't', imageUrls: IMAGES, caption: 'c', sleep: async () => { sleeps++; } });
   });
   assert(statusPolls === 3 && sleeps === 2, `状態確認 ${statusPolls} 回／待機 ${sleeps} 回`);
+  const statusCalls = calls.filter((c) => c.method === 'GET' && c.path.endsWith('/cc'));
+  assert(statusCalls.every((c) => c.params.fields === 'status_code'), `Instagram の状態確認は fields=status_code のはず: ${JSON.stringify(statusCalls.map((c) => c.params.fields))}`);
   assert(result.permalink === 'https://www.instagram.com/p/ABCdef/', `permalink が GET の結果ではありません: ${result.permalink}`);
   const idxFinished = calls.findIndex((c) => c.path.endsWith('/cc') && c.method === 'GET');
   const idxPublish = calls.findIndex((c) => c.path.endsWith('/media_publish'));
@@ -348,13 +356,14 @@ test('Threads: 状態確認は status を見る。本文500字・トピックタ
   resetEnv({});
   const th = lib('threads.js');
   let polls = 0;
-  await withFetch(async (c) => {
+  const thCalls = await withFetch(async (c) => {
     if (c.method === 'GET') { polls++; return { json: { status: polls < 2 ? 'IN_PROGRESS' : 'FINISHED' } }; }
     return { status: 400, json: {} };
   }, async () => {
     await th.waitForContainer({ containerId: 'c', accessToken: 't', sleep: async () => {} });
   });
   assert(polls === 2, `状態確認 ${polls} 回`);
+  assert(thCalls.every((c) => c.params.fields === 'status,error_message'), `Threads の状態確認は fields=status,error_message のはず: ${JSON.stringify(thCalls.map((c) => c.params.fields))}`);
   await withFetch(async () => ({ json: { status: 'ERROR', error_message: 'bad image' } }), async () => {
     await assertRejects(() => th.waitForContainer({ containerId: 'c', accessToken: 't', sleep: async () => {} }), 'bad image');
   });
@@ -572,6 +581,67 @@ test('publish: 再実行 — container_id を引き継ぐ／EXPIRED・ERROR な�
   const r = await publishOne({ supabase, publicationId: 'pub-1', deps: s.deps });
   assert(r.ok && s.calls.instagram.length === 0 && s.calls.getPermalink.length === 1, '公開済みなのに再投稿しています');
   assert(supabase._db.sns_publications[0].status === 'published' && supabase._db.sns_publications[0].permalink, '結果が保存されていません');
+});
+
+test('publish: onPublished（公開直後のIDの保存）に失敗 → failed・attempts を上限に・「公開済みの可能性あり」・通知。再実行しても公開は呼ばれない', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne, MAX_ATTEMPTS } = lib('publish.js');
+  const supabase = seed();
+  // external_id だけを保存する更新（onPublished）を、{ error } で失敗させる
+  supabase.failUpdates((table, patch) => (table === 'sns_publications' && patch.external_id !== undefined && patch.status === undefined ? 'connection lost' : null));
+  const { deps, calls } = spyDeps();
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  const row = supabase._db.sns_publications[0];
+  assert(r.ok === false && row.status === 'failed', JSON.stringify(row));
+  assert(row.error_message.includes('公開済みの可能性あり。手動で確認'), row.error_message);
+  assert(row.attempts === MAX_ATTEMPTS && row.external_id === null, `attempts=${row.attempts} external_id=${row.external_id}`);
+  assert(calls.notify.length === 1 && calls.notify[0].error.includes('公開済みの可能性あり'), '通知が1件のはず');
+  // 再実行（自動）：上限に達した failed は取らない。公開（publishCarousel）は呼ばれない
+  supabase.failUpdates(null);
+  const again = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  assert(again.skipped && again.reason === 'max_attempts', JSON.stringify(again));
+  assert(calls.instagram.length === 1, `公開が ${calls.instagram.length} 回呼ばれました（再投稿）`);
+  // 自動の再試行の対象（attempts < MAX_ATTEMPTS）から外れている
+  assert(!(row.status === 'failed' && row.attempts < MAX_ATTEMPTS), '再試行の対象に残っています');
+  // 人が確認したうえでの force のときだけ、取れる
+  const forced = await publishOne({ supabase, publicationId: 'pub-1', deps, force: true });
+  assert(forced.ok && calls.instagram.length === 2, 'force なら再実行できるはず');
+});
+
+test('publish: onContainer（コンテナIDの保存）に失敗 → 公開せずに failed（再試行できる）', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne, MAX_ATTEMPTS } = lib('publish.js');
+  const supabase = seed();
+  supabase.failUpdates((table, patch) => (patch.container_id !== undefined && patch.status === undefined ? 'connection lost' : null));
+  const published = [];
+  const { deps, calls } = spyDeps({
+    instagram: { publishCarousel: async (a) => { await a.onContainer('cont-x'); published.push('公開'); return { mediaId: 'm', permalink: 'p', containerId: 'cont-x' }; }, getPermalink: async () => 'p' },
+  });
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  const row = supabase._db.sns_publications[0];
+  assert(r.ok === false && row.status === 'failed' && row.error_message.includes('コンテナIDの保存に失敗'), JSON.stringify(row));
+  assert(published.length === 0, 'コンテナIDを保存できないのに公開しています');
+  assert(row.attempts === 1 && row.attempts < MAX_ATTEMPTS, '通常の失敗（再試行できる）のはず');
+  void calls;
+});
+
+test('publish: 失敗の保存そのものが失敗しても、例外にならずログに出す（公開は二重にならない）', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne } = lib('publish.js');
+  const supabase = seed({ postStatus: 'draft' });
+  supabase.failUpdates((table, patch) => (patch.status === 'failed' ? 'db down' : null));
+  const { deps } = spyDeps();
+  const { value: r, logs } = await captureConsole(() => publishOne({ supabase, publicationId: 'pub-1', deps }));
+  assert(r.ok === false && logs.some((l) => l.includes('失敗の保存に失敗しました')), JSON.stringify(logs));
+});
+
+test('ハッシュタグ: 先頭の # を取り除いてから付ける（「##読書」にならない）。空白・空文字は除く', async () => {
+  const { normalizeHashtags, buildInstagramCaption } = lib('publish.js');
+  assertEq(normalizeHashtags(['#読書', '＃週読', ' 本 ', ' ', '', 'a b', '##x', null, undefined, '#']), ['読書', '週読', '本', 'ab', 'x'], '整形');
+  assertEq(buildInstagramCaption({ caption: 'キャプション', hashtags: ['#読書', '週読', ' ', ''] }), 'キャプション\n\n#読書 #週読', '#付き・無しが混在');
+  assert(!buildInstagramCaption({ caption: 'c', hashtags: ['#a', '#b'] }).includes('##'), '## が残っています');
+  assertEq(buildInstagramCaption({ caption: 'キャプションだけ', hashtags: [] }), 'キャプションだけ', 'タグが無いとき');
+  assertEq(buildInstagramCaption({ caption: 'c', hashtags: ['#', ' ', ''] }), 'c', 'タグが全部空のとき');
 });
 
 // ── 実行 ────────────────────────────────────────────────────────────────────

@@ -22,6 +22,16 @@ const { requireEnv } = require('./env');
 const { isDryRun } = require('./dry-run');
 
 const CLAIMABLE = ['scheduled', 'failed'];
+// 自動の再試行の上限（attempts がこの値以上の failed は、自動では再試行しない）
+const MAX_ATTEMPTS = 3;
+
+/** 公開は済んだが、その直後の external_id の保存に失敗したときのエラー（再投稿を避けるため、別扱いにする）。 */
+class PublishedButUnsavedError extends Error {
+  constructor(detail) {
+    super(`公開済みの可能性あり。手動で確認してください（公開直後のIDの保存に失敗しました: ${detail}）`);
+    this.name = 'PublishedButUnsavedError';
+  }
+}
 
 function nowIso() {
   return new Date().toISOString();
@@ -33,8 +43,16 @@ function safeMessage(err) {
   return raw.replace(/(access_token=)[^&\s"]+/g, '$1***').slice(0, 500);
 }
 
+/** ハッシュタグを整える：先頭の「#」「＃」を取り、空白を除き、空のものは捨てる（「##読書」にならないように）。 */
+function normalizeHashtags(hashtags) {
+  return (hashtags || [])
+    .map((h) => String(h == null ? '' : h).replace(/\s+/g, '').replace(/^[#＃]+/, ''))
+    .filter(Boolean);
+}
+
 function buildInstagramCaption(post) {
-  return [post.caption, (post.hashtags || []).map((h) => `#${h}`).join(' ')].filter(Boolean).join('\n\n');
+  const tags = normalizeHashtags(post.hashtags).map((h) => `#${h}`).join(' ');
+  return [post.caption, tags].filter(Boolean).join('\n\n');
 }
 
 /**
@@ -42,9 +60,10 @@ function buildInstagramCaption(post) {
  *   supabase … service role のクライアント
  *   publicationId … sns_publications.id
  *   deps … テスト用に差し替える（instagram / threads / tokens / notify）
+ *   force … true のときだけ、再試行の上限（MAX_ATTEMPTS）を超えた failed も取る（管理画面で人が確認したうえでの再投稿用）
  * 戻り値: { skipped: true, reason } | { ok: true, platform, externalId, permalink, dryRun } | { ok: false, error }
  */
-async function publishOne({ supabase, publicationId, deps = {} }) {
+async function publishOne({ supabase, publicationId, deps = {}, force = false }) {
   const d = { instagram, threads, tokens, notify, ...deps };
 
   // 1) 取る（条件付き更新）。status と attempts が読んだときのままのときだけ成功する
@@ -56,6 +75,10 @@ async function publishOne({ supabase, publicationId, deps = {} }) {
   if (readErr) throw new Error(`公開情報を読み込めませんでした: ${readErr.message}`);
   if (!current) return { skipped: true, reason: 'not_found' };
   if (!CLAIMABLE.includes(current.status)) return { skipped: true, reason: `status_${current.status}` };
+  // 再試行の上限を超えた failed は、自動では取らない（二重投稿の疑いがあるものを含む）
+  if (current.status === 'failed' && (current.attempts || 0) >= MAX_ATTEMPTS && !force) {
+    return { skipped: true, reason: 'max_attempts' };
+  }
 
   const { data: claimed, error: claimErr } = await supabase
     .from('sns_publications')
@@ -71,9 +94,16 @@ async function publishOne({ supabase, publicationId, deps = {} }) {
   const update = (patch) =>
     supabase.from('sns_publications').update({ ...patch, updated_at: nowIso() }).eq('id', publicationId);
 
+  // supabase-js は、失敗しても例外を投げず { error } を返す。保存の失敗を握りつぶさないよう、ここで例外にする
+  const updateOrThrow = async (patch, what) => {
+    const { error } = await update(patch);
+    if (error) throw new Error(`${what}の保存に失敗しました: ${error.message}`);
+  };
+
   const fail = async (err, extraPatch) => {
     const message = safeMessage(err);
-    await update({ status: 'failed', error_message: message, ...(extraPatch || {}) });
+    const { error: saveFailErr } = await update({ status: 'failed', error_message: message, ...(extraPatch || {}) });
+    if (saveFailErr) console.error(`[publish] 失敗の保存に失敗しました（公開ID ${publicationId}）: ${saveFailErr.message}`);
     await d.notify.notifyPublishFailure({
       platform: claimed.platform,
       publicationId,
@@ -103,8 +133,13 @@ async function publishOne({ supabase, publicationId, deps = {} }) {
     const env = requireEnv([platform === 'threads' ? 'THREADS_USER_ID' : 'IG_USER_ID']);
     const accessToken = await d.tokens.requireToken(supabase, platform);
 
-    const onContainer = (id) => update({ container_id: id });
-    const onPublished = (mediaId) => update({ external_id: mediaId });
+    // コンテナIDの保存に失敗したら止める（公開前なので、次の再実行で作り直せばよい）
+    const onContainer = (id) => updateOrThrow({ container_id: id }, 'コンテナID');
+    // 公開直後のIDの保存に失敗したら、再投稿を避けるため、特別に扱う（下の catch）
+    const onPublished = async (mediaId) => {
+      const { error } = await update({ external_id: mediaId });
+      if (error) throw new PublishedButUnsavedError(error.message);
+    };
 
     let result;
     if (claimed.external_id) {
@@ -150,6 +185,9 @@ async function publishOne({ supabase, publicationId, deps = {} }) {
     }
     return { ok: true, platform, externalId: result.mediaId, permalink: result.permalink, dryRun: isDryRun() };
   } catch (err) {
+    // 公開は済んだが、external_id を保存できなかった：自動では再試行しない（再投稿＝二重投稿を避ける）。
+    // 再試行の対象から外すため attempts を上限にし、メールで「手動で確認」を知らせる
+    if (err instanceof PublishedButUnsavedError) return fail(err, { attempts: MAX_ATTEMPTS });
     // 期限切れ・エラーになったコンテナは、次の再実行で作り直す
     const status = err && err.details && (err.details.status_code || err.details.status);
     const resetContainer = status === 'EXPIRED' || status === 'ERROR' ? { container_id: null } : undefined;
@@ -157,4 +195,4 @@ async function publishOne({ supabase, publicationId, deps = {} }) {
   }
 }
 
-module.exports = { publishOne, buildInstagramCaption, safeMessage, CLAIMABLE };
+module.exports = { publishOne, buildInstagramCaption, normalizeHashtags, safeMessage, CLAIMABLE, MAX_ATTEMPTS, PublishedButUnsavedError };

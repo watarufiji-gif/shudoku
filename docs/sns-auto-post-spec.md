@@ -381,3 +381,4 @@ v1.1 の表と本文より優先する。
 | 25 | 全関数の `require` チェック | Phase 2〜6 は、**どのコミットの時点でも** `netlify/functions/*.js` が全部 `require` できることを、`scripts/test-sns-lib.js` で毎回確かめる |
 | 26 | トークン期限のキー名（§3 本文の訂正） | §3 本文の `ig_token_expires_at` / `threads_token_expires_at` は古い。正しくは **`ig_access_token_expires_at` / `threads_access_token_expires_at`**（v1.1 #2） |
 | 27 | DB適用 | 2026-11-13 に `sns_unify` として適用済み（`sns_posts` 18列（`is_test` を含む）・`sns_publications`・`sns_insights`・`sns_account_daily`・`subscribers.source_detail`。RLS 有効・ポリシーなし） |
+| 28 | Threads のベースURL | `graph.threads.com`（公式ドキュメントに合わせる）を既定にする（`THREADS_GRAPH_HOST` で切り替え可）。**トークン投入後の接続テスト**（`getMe` を `.com` と `.net` の両方で実行）で確定し、通った方を既定にする。それまでは現状のまま |
