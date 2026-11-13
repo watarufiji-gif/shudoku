@@ -1,0 +1,689 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * test-sns-lib.js — SNS自動投稿の共通基盤（netlify/functions/lib/）の検証。
+ *
+ *   node scripts/test-sns-lib.js          … オフラインの検証（DB・ネットワークに触らない）
+ *   node scripts/test-sns-lib.js --db     … 加えて、Supabase に is_test=true の行だけを作る確認
+ *                                           （SNS_DRY_RUN=true が必須。Meta への通信・メール送信はしない。
+ *                                            作った行と画像は、最後に必ず片付ける）
+ *
+ * 必ず通すこと（指示書 v1.2 #25）: Phase 2〜6 のどのコミットの時点でも、
+ * netlify/functions/*.js が全部 require できる（Netlifyの関数のバンドルが落ちない）。
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.join(__dirname, '..');
+const FUNCTIONS_DIR = path.join(ROOT, 'netlify', 'functions');
+const LIB = path.join(FUNCTIONS_DIR, 'lib');
+const lib = (name) => require(path.join(LIB, name));
+
+const results = [];
+const tests = [];
+function test(name, fn) {
+  tests.push({ name, fn });
+}
+
+// ── 道具 ────────────────────────────────────────────────────────────────────
+const ENV_KEYS = [
+  'SNS_DRY_RUN', 'IG_USER_ID', 'THREADS_USER_ID', 'ADMIN_PASSWORD', 'INTERNAL_FUNCTION_SECRET', 'URL', 'SITE_URL',
+  'RESEND_API_KEY', 'ADMIN_NOTIFY_EMAIL', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY',
+];
+const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
+function resetEnv(extra = {}) {
+  for (const k of ENV_KEYS) delete process.env[k];
+  Object.assign(process.env, extra);
+}
+
+function assert(cond, msg) {
+  if (!cond) throw new Error(msg || '期待と違います');
+}
+function assertEq(a, b, msg) {
+  if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg || '不一致'}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+}
+async function assertRejects(fn, includes, msg) {
+  try {
+    await fn();
+  } catch (err) {
+    if (includes && !String(err.message).includes(includes)) throw new Error(`${msg || 'エラー文言'}: 「${err.message}」に「${includes}」が含まれません`);
+    return err;
+  }
+  throw new Error(`${msg || 'エラーになるはず'}が、成功しました`);
+}
+
+/** console.log / warn を捕まえる。 */
+async function captureConsole(fn) {
+  const logs = [];
+  const origLog = console.log;
+  const origWarn = console.warn;
+  console.log = (...a) => logs.push(a.join(' '));
+  console.warn = (...a) => logs.push(a.join(' '));
+  try {
+    const value = await fn();
+    return { value, logs };
+  } finally {
+    console.log = origLog;
+    console.warn = origWarn;
+  }
+}
+
+/** global.fetch を差し替える。handler(url, init) → { ok, status, json }。呼び出しの記録を返す。 */
+async function withFetch(handler, fn) {
+  const calls = [];
+  const orig = global.fetch;
+  global.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    const call = { method: init.method || 'GET', url: String(url), path: u.pathname, params: Object.fromEntries(u.searchParams) };
+    calls.push(call);
+    const r = await handler(call);
+    return { ok: r.status ? r.status < 400 : true, status: r.status || 200, json: async () => r.json || {} };
+  };
+  try {
+    await fn(calls);
+  } finally {
+    global.fetch = orig;
+  }
+  return calls;
+}
+
+/** supabase-js の、このテストで使う範囲だけの代役（メモリ上の表）。 */
+function fakeSupabase(initial = {}) {
+  const db = { sns_posts: [], sns_publications: [], app_settings: [], ...initial };
+  function builder(table) {
+    const st = { op: 'select', filters: [], patch: null, selectCalled: false, single: false, row: null, opts: null };
+    const api = {
+      select() { st.selectCalled = true; return api; },
+      update(patch) { st.op = 'update'; st.patch = patch; return api; },
+      upsert(row, opts) { st.op = 'upsert'; st.row = row; st.opts = opts; return api; },
+      delete() { st.op = 'delete'; return api; },
+      eq(k, v) { st.filters.push((r) => r[k] === v); return api; },
+      in(k, vs) { st.filters.push((r) => vs.includes(r[k])); return api; },
+      maybeSingle() { st.single = true; return api; },
+      then(resolve, reject) { return Promise.resolve(exec()).then(resolve, reject); },
+    };
+    function exec() {
+      const rows = db[table].filter((r) => st.filters.every((f) => f(r)));
+      if (st.op === 'upsert') {
+        const key = st.opts && st.opts.onConflict;
+        const hit = key ? db[table].find((r) => r[key] === st.row[key]) : null;
+        if (hit) Object.assign(hit, st.row); else db[table].push({ ...st.row });
+        return { data: null, error: null };
+      }
+      if (st.op === 'update') {
+        rows.forEach((r) => Object.assign(r, st.patch)); // 同期で行うので、競合しても1件しか通らない
+        if (!st.selectCalled) return { data: null, error: null };
+        return { data: st.single ? rows[0] || null : rows, error: null };
+      }
+      if (st.op === 'delete') {
+        db[table] = db[table].filter((r) => !rows.includes(r));
+        return { data: null, error: null };
+      }
+      return { data: st.single ? rows[0] || null : rows, error: null };
+    }
+    return api;
+  }
+  return { from: builder, _db: db };
+}
+
+const FUTURE = () => new Date(Date.now() + 30 * 86400000).toISOString();
+const IMAGES = ['https://example.com/1.jpg', 'https://example.com/2.jpg', 'https://example.com/3.jpg'];
+
+function seed({ postStatus = 'approved', platform = 'instagram', pubStatus = 'scheduled', pub = {}, tokenSet = true } = {}) {
+  const supabase = fakeSupabase();
+  supabase._db.sns_posts.push({
+    id: 'post-1', status: postStatus, caption: 'キャプション', hashtags: ['読書', '週読'], image_urls: IMAGES,
+    threads_text: 'Threadsの本文です。', threads_topic_tag: '読書', is_test: true,
+  });
+  supabase._db.sns_publications.push({
+    id: 'pub-1', post_id: 'post-1', platform, status: pubStatus, attempts: 0, container_id: null,
+    external_id: null, permalink: null, error_message: null, ...pub,
+  });
+  if (tokenSet) {
+    supabase._db.app_settings.push(
+      { key: 'ig_access_token', value: 'SECRET_IG_TOKEN_123' }, { key: 'ig_access_token_expires_at', value: FUTURE() },
+      { key: 'threads_access_token', value: 'SECRET_TH_TOKEN_456' }, { key: 'threads_access_token_expires_at', value: FUTURE() }
+    );
+  }
+  return supabase;
+}
+
+function spyDeps(overrides = {}) {
+  const calls = { instagram: [], threads: [], getPermalink: [], notify: [] };
+  const deps = {
+    instagram: {
+      publishCarousel: async (a) => { calls.instagram.push(a); if (a.onContainer) await a.onContainer('cont-ig'); if (a.onPublished) await a.onPublished('media-ig'); return { mediaId: 'media-ig', permalink: 'https://www.instagram.com/p/XYZ/', containerId: 'cont-ig' }; },
+      getPermalink: async (a) => { calls.getPermalink.push(a); return 'https://www.instagram.com/p/XYZ/'; },
+    },
+    threads: {
+      publishCarousel: async (a) => { calls.threads.push(a); if (a.onContainer) await a.onContainer('cont-th'); if (a.onPublished) await a.onPublished('media-th'); return { mediaId: 'media-th', permalink: 'https://www.threads.com/@x/post/1', containerId: 'cont-th' }; },
+      getPermalink: async (a) => { calls.getPermalink.push(a); return 'https://www.threads.com/@x/post/1'; },
+    },
+    notify: { notifyPublishFailure: async (a) => { calls.notify.push(a); return { sent: false }; } },
+    ...overrides,
+  };
+  return { deps, calls };
+}
+
+// ── 1) 全関数の require（最重要） ──────────────────────────────────────────
+test('全関数（netlify/functions/*.js）が require できる ＋ lib/ の全ファイルも', async () => {
+  const files = [
+    ...fs.readdirSync(FUNCTIONS_DIR).filter((f) => f.endsWith('.js')).map((f) => path.join(FUNCTIONS_DIR, f)),
+    ...fs.readdirSync(LIB).filter((f) => f.endsWith('.js')).map((f) => path.join(LIB, f)),
+  ];
+  assert(files.length >= 12, `関数ファイルが少なすぎます (${files.length})`);
+  const failed = [];
+  for (const file of files) {
+    // 関数は、モジュールの読み込み時に Supabase などを初期化するものがあるため、ダミーの環境変数で1ファイルずつ別プロセスで読む
+    try {
+      execFileSync(process.execPath, ['-e', `require(${JSON.stringify(file)})`], {
+        env: { ...process.env, SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_KEY: 'dummy', RESEND_API_KEY: 'dummy' },
+        stdio: 'pipe',
+      });
+    } catch (err) {
+      failed.push(`${path.relative(ROOT, file)}: ${String(err.stderr || err.message).split('\n').find((l) => /Error/.test(l)) || err.message}`);
+    }
+  }
+  assert(failed.length === 0, failed.join(' / '));
+  // 旧関数が require し続ける lib/instagram-api.js は残っている（改名・削除していない）
+  assert(fs.existsSync(path.join(LIB, 'instagram-api.js')), 'lib/instagram-api.js がありません');
+  assert(fs.existsSync(path.join(LIB, 'instagram.js')), 'lib/instagram.js がありません');
+  return `${files.length} ファイル`;
+});
+
+// ── 2) env / auth ──────────────────────────────────────────────────────────
+test('env: 足りない変数の名前を示して止まる（既存と同じ文言の形式）', async () => {
+  resetEnv({ IG_USER_ID: 'x' });
+  const { requireEnv, missingEnvResponse } = lib('env.js');
+  const err = await assertRejects(async () => requireEnv(['IG_USER_ID', 'ANTHROPIC_API_KEY', 'URL']), 'ANTHROPIC_API_KEY、URL が未設定です（Netlify環境変数を確認してください）。');
+  assertEq(err.missing, ['ANTHROPIC_API_KEY', 'URL']);
+  const res = missingEnvResponse(err);
+  assert(res.statusCode === 500 && JSON.parse(res.body).missing.length === 2, '応答にmissingが入っていません');
+});
+
+test('auth: 管理者のBearer／内部呼び出しの秘密（32字以上）／短い秘密は常に拒否', async () => {
+  const { checkAuth, checkInternal, checkAdminOrInternal } = lib('auth.js');
+  const secret = 'a'.repeat(40);
+  resetEnv({ ADMIN_PASSWORD: 'pw-123', INTERNAL_FUNCTION_SECRET: secret });
+  assert(checkAuth({ headers: { authorization: 'Bearer pw-123' } }), '管理者Bearerが通りません');
+  assert(!checkAuth({ headers: { authorization: 'Bearer wrong' } }), '間違いが通っています');
+  assert(checkInternal({ headers: { 'x-internal-secret': secret } }), '内部の秘密が通りません');
+  assert(checkInternal({ headers: { 'X-Internal-Secret': secret } }), 'ヘッダー名の大文字小文字を区別しています');
+  assert(!checkInternal({ headers: { 'x-internal-secret': 'b'.repeat(40) } }), '間違った秘密が通っています');
+  assert(!checkInternal({ headers: {} }), 'ヘッダー無しが通っています');
+  assert(!checkInternal({ headers: { authorization: 'Bearer pw-123' } }), '管理者Bearerが内部扱いになっています');
+  assert(checkAdminOrInternal({ headers: { 'x-internal-secret': secret } }) && checkAdminOrInternal({ headers: { authorization: 'Bearer pw-123' } }), 'どちらかで通るはず');
+  assert(!checkAdminOrInternal({ headers: {} }), '認証なしが通っています');
+  resetEnv({ ADMIN_PASSWORD: 'pw-123', INTERNAL_FUNCTION_SECRET: 'short' });
+  assert(!checkInternal({ headers: { 'x-internal-secret': 'short' } }), '32字未満の秘密を許しています');
+  resetEnv({});
+  assert(!checkAuth({ headers: { authorization: 'Bearer ' } }) && !checkInternal({ headers: { 'x-internal-secret': '' } }), '未設定のとき拒否するはず');
+});
+
+// ── 3) dry-run ─────────────────────────────────────────────────────────────
+test('dry-run: トークン・秘密を伏せてログに出す', async () => {
+  const { redact, dryRunId, isDryRunId } = lib('dry-run.js');
+  const out = redact({ access_token: 'T', nested: { password: 'P', Authorization: 'A', keep: 'ok' }, url: 'https://x/y?access_token=SECRET&a=1' });
+  const s = JSON.stringify(out);
+  assert(!s.includes('"T"') && !s.includes('"P"') && !s.includes('SECRET') && s.includes('"keep":"ok"'), s);
+  assert(isDryRunId(dryRunId()) && dryRunId() !== dryRunId(), 'ダミーIDが正しくありません');
+});
+
+// ── 4) Instagram ───────────────────────────────────────────────────────────
+test('Instagram: SNS_DRY_RUN=true では POST を送らない（通信ゼロ）／順序・内容をログに出す／トークンは出さない', async () => {
+  resetEnv({ SNS_DRY_RUN: 'true' });
+  const ig = lib('instagram.js');
+  let fetchCalled = 0;
+  const orig = global.fetch;
+  global.fetch = async () => { fetchCalled++; throw new Error('通信してはいけません'); };
+  let r; let logs;
+  try {
+    ({ value: r, logs } = await captureConsole(() => ig.publishCarousel({ igUserId: 'IG1', accessToken: 'SECRET_TOKEN_123', imageUrls: IMAGES, caption: 'キャプション' })));
+  } finally { global.fetch = orig; }
+  assert(fetchCalled === 0, `通信が ${fetchCalled} 回ありました`);
+  const posts = logs.filter((l) => l.includes('POST'));
+  assert(posts.length === 5, `POSTのログが5件のはず（子3＋カルーセル＋公開）: ${posts.length}`);
+  assert(posts[3].includes('CAROUSEL') && posts[4].includes('media_publish'), '順序が違います');
+  assert(!logs.join('\n').includes('SECRET_TOKEN_123'), 'ログにトークンが出ています');
+  assert(r.mediaId.startsWith('dryrun_') && r.containerId.startsWith('dryrun_') && r.permalink.startsWith('dryrun://'), 'ダミーIDが返っていません');
+});
+
+test('Instagram: 状態確認は FINISHED まで待ってから公開し、permalink は GET で取る', async () => {
+  resetEnv({});
+  const ig = lib('instagram.js');
+  let statusPolls = 0;
+  let sleeps = 0;
+  let result;
+  const calls = await withFetch(async (c) => {
+    if (c.method === 'POST' && c.path.endsWith('/media') && c.params.media_type === 'CAROUSEL') return { json: { id: 'cc' } };
+    if (c.method === 'POST' && c.path.endsWith('/media')) return { json: { id: `child${Math.random()}` } };
+    if (c.method === 'GET' && c.path.endsWith('/cc')) { statusPolls++; return { json: { status_code: statusPolls < 3 ? 'IN_PROGRESS' : 'FINISHED' } }; }
+    if (c.method === 'POST' && c.path.endsWith('/media_publish')) return { json: { id: '1789' } };
+    if (c.method === 'GET' && c.path.endsWith('/1789')) return { json: { permalink: 'https://www.instagram.com/p/ABCdef/' } };
+    return { status: 404, json: { error: { message: `想定外: ${c.method} ${c.path}` } } };
+  }, async () => {
+    result = await ig.publishCarousel({ igUserId: 'IG1', accessToken: 't', imageUrls: IMAGES, caption: 'c', sleep: async () => { sleeps++; } });
+  });
+  assert(statusPolls === 3 && sleeps === 2, `状態確認 ${statusPolls} 回／待機 ${sleeps} 回`);
+  assert(result.permalink === 'https://www.instagram.com/p/ABCdef/', `permalink が GET の結果ではありません: ${result.permalink}`);
+  const idxFinished = calls.findIndex((c) => c.path.endsWith('/cc') && c.method === 'GET');
+  const idxPublish = calls.findIndex((c) => c.path.endsWith('/media_publish'));
+  assert(idxFinished !== -1 && idxPublish > idxFinished, '状態確認の前に公開しています');
+  assert(!calls.some((c) => c.path.includes('/p/')), '/p/${mediaId}/ を組み立てようとしています');
+});
+
+test('Instagram: ERROR / EXPIRED / タイムアウトはエラー。2〜10枚の画像が必要', async () => {
+  resetEnv({});
+  const ig = lib('instagram.js');
+  await withFetch(async () => ({ json: { status_code: 'ERROR' } }), async () => {
+    await assertRejects(() => ig.waitForContainer({ containerId: 'c', accessToken: 't', sleep: async () => {} }), 'ERROR');
+  });
+  await withFetch(async () => ({ json: { status_code: 'EXPIRED' } }), async () => {
+    const err = await assertRejects(() => ig.waitForContainer({ containerId: 'c', accessToken: 't', sleep: async () => {} }), 'EXPIRED');
+    assert(err.details && err.details.status_code === 'EXPIRED', 'details に状態が入っていません');
+  });
+  await withFetch(async () => ({ json: { status_code: 'IN_PROGRESS' } }), async () => {
+    await assertRejects(() => ig.waitForContainer({ containerId: 'c', accessToken: 't', intervalMs: 10, timeoutMs: 30, sleep: async () => {} }), '秒以内に終わりません');
+  });
+  await assertRejects(() => ig.publishCarousel({ igUserId: 'IG1', accessToken: 't', imageUrls: ['a'], caption: 'c' }), '2〜10枚');
+  await assertRejects(() => ig.publishCarousel({ igUserId: 'IG1', accessToken: 't', imageUrls: new Array(11).fill('a'), caption: 'c' }), '2〜10枚');
+});
+
+test('Instagram: コンテナが渡されたら、子・カルーセルを作り直さない（再実行）。onContainer / onPublished が呼ばれる', async () => {
+  resetEnv({});
+  const ig = lib('instagram.js');
+  let published = null;
+  let containerSeen = null;
+  const calls = await withFetch(async (c) => {
+    if (c.method === 'GET' && c.path.endsWith('/cont-old')) return { json: { status_code: 'FINISHED' } };
+    if (c.method === 'POST' && c.path.endsWith('/media_publish')) return { json: { id: 'm1' } };
+    if (c.method === 'GET' && c.path.endsWith('/m1')) return { json: { permalink: 'https://www.instagram.com/p/Z/' } };
+    return { status: 404, json: { error: { message: `想定外: ${c.method} ${c.path}` } } };
+  }, async () => {
+    await ig.publishCarousel({ igUserId: 'IG1', accessToken: 't', containerId: 'cont-old', onContainer: (id) => { containerSeen = id; }, onPublished: (id) => { published = id; }, sleep: async () => {} });
+  });
+  assert(!calls.some((c) => c.method === 'POST' && c.path.endsWith('/media')), 'コンテナを作り直しています');
+  assert(published === 'm1' && containerSeen === null, 'コールバックの呼び出しが違います');
+});
+
+test('Instagram / Threads: トークン更新のエンドポイントとパラメータ', async () => {
+  resetEnv({});
+  const ig = lib('instagram.js');
+  const th = lib('threads.js');
+  await withFetch(async () => ({ json: { access_token: 'NEW', expires_in: 5184000 } }), async () => {});
+  const igCalls = await withFetch(async () => ({ json: { access_token: 'NEW', expires_in: 5184000 } }), async () => {
+    const r = await ig.refreshLongLivedToken('OLD');
+    assert(r.accessToken === 'NEW' && r.expiresInSeconds === 5184000, '戻り値が違います');
+  });
+  assert(igCalls[0].path.endsWith('/refresh_access_token') && igCalls[0].params.grant_type === 'ig_refresh_token', JSON.stringify(igCalls[0]));
+  const thCalls = await withFetch(async () => ({ json: { access_token: 'NEW', expires_in: 5184000 } }), async () => {
+    await th.refreshLongLivedToken('OLD');
+  });
+  assert(thCalls[0].path === '/refresh_access_token' && thCalls[0].params.grant_type === 'th_refresh_token', `Threadsの更新: ${JSON.stringify(thCalls[0])}`);
+});
+
+// ── 5) Threads ─────────────────────────────────────────────────────────────
+test('Threads: DRY RUN で、子コンテナ → 親（topic_tag付き）→ threads_publish の順に、POSTせずログに出す', async () => {
+  resetEnv({ SNS_DRY_RUN: 'true' });
+  const th = lib('threads.js');
+  let fetchCalled = 0;
+  const orig = global.fetch;
+  global.fetch = async () => { fetchCalled++; throw new Error('通信してはいけません'); };
+  let r; let logs;
+  try {
+    ({ value: r, logs } = await captureConsole(() => th.publishCarousel({ userId: 'TH1', accessToken: 'SECRET_TH_TOKEN', imageUrls: IMAGES, text: '本文です。', topicTag: '読書' })));
+  } finally { global.fetch = orig; }
+  assert(fetchCalled === 0, `通信が ${fetchCalled} 回ありました`);
+  const posts = logs.filter((l) => l.includes('POST'));
+  assert(posts.length === 5, `POSTのログが5件のはず: ${posts.length}`);
+  assert(posts[0].includes('IMAGE') && posts[0].includes('is_carousel_item') && posts[3].includes('CAROUSEL') && posts[3].includes('"topic_tag":"読書"') && posts[4].includes('threads_publish'), '順序・内容が違います');
+  assert(!logs.join('\n').includes('SECRET_TH_TOKEN'), 'ログにトークンが出ています');
+  assert(r.mediaId.startsWith('dryrun_'), 'ダミーIDが返っていません');
+});
+
+test('Threads: 状態確認は status を見る。本文500字・トピックタグ・画像20枚の制限', async () => {
+  resetEnv({});
+  const th = lib('threads.js');
+  let polls = 0;
+  await withFetch(async (c) => {
+    if (c.method === 'GET') { polls++; return { json: { status: polls < 2 ? 'IN_PROGRESS' : 'FINISHED' } }; }
+    return { status: 400, json: {} };
+  }, async () => {
+    await th.waitForContainer({ containerId: 'c', accessToken: 't', sleep: async () => {} });
+  });
+  assert(polls === 2, `状態確認 ${polls} 回`);
+  await withFetch(async () => ({ json: { status: 'ERROR', error_message: 'bad image' } }), async () => {
+    await assertRejects(() => th.waitForContainer({ containerId: 'c', accessToken: 't', sleep: async () => {} }), 'bad image');
+  });
+
+  const ok500 = 'あ'.repeat(500);
+  th.validatePost({ text: ok500, topicTag: '読書' }); // 500字はOK
+  await assertRejects(async () => th.validatePost({ text: ok500 + 'い' }), '500字以内');
+  await assertRejects(async () => th.validatePost({ text: '' }), '空です');
+  await assertRejects(async () => th.validatePost({ text: 'a', topicTag: 'a.b' }), '使えません');
+  await assertRejects(async () => th.validatePost({ text: 'a', topicTag: 'a&b' }), '使えません');
+  await assertRejects(async () => th.validatePost({ text: 'a', topicTag: 'あ'.repeat(51) }), '1〜50字');
+  th.validatePost({ text: '😀'.repeat(500) }); // 絵文字も1文字と数える
+  await assertRejects(() => th.publishCarousel({ userId: 'U', accessToken: 't', imageUrls: ['a'], text: 'x' }), '2枚以上');
+
+  // 21枚渡しても、先頭の20枚までしか子コンテナを作らない（DRY RUN で数える）
+  resetEnv({ SNS_DRY_RUN: 'true' });
+  const { logs } = await captureConsole(() => th.publishCarousel({ userId: 'U', accessToken: 't', imageUrls: new Array(21).fill('https://example.com/x.jpg'), text: 'x' }));
+  assert(logs.filter((l) => l.includes('is_carousel_item')).length === 20, '20枚に切られていません');
+});
+
+// ── 6) tokens ──────────────────────────────────────────────────────────────
+test('tokens: キー名（ig_access_token_expires_at / threads_access_token_expires_at）・期限・エラー文にトークンを出さない', async () => {
+  const t = lib('tokens.js');
+  const supabase = fakeSupabase();
+  await t.saveToken(supabase, 'instagram', 'IGTOK', '2027-01-01T00:00:00Z');
+  await t.saveToken(supabase, 'threads', 'THTOK', '2027-02-01T00:00:00Z');
+  const keys = supabase._db.app_settings.map((r) => r.key).sort();
+  assertEq(keys, ['ig_access_token', 'ig_access_token_expires_at', 'threads_access_token', 'threads_access_token_expires_at'], 'キー名');
+  const got = await t.getToken(supabase, 'instagram', new Date('2026-12-02T00:00:00Z'));
+  assert(got.token === 'IGTOK' && got.daysLeft === 30, `daysLeft=${got.daysLeft}`);
+  assert(t.daysUntil(null) === null && t.daysUntil('不正') === null, '不明な期限はnull');
+  assert(t.daysUntil('2026-01-01', new Date('2026-01-03')) < 0, '期限切れは0未満');
+  // 未設定
+  const e1 = await assertRejects(() => t.requireToken(fakeSupabase(), 'instagram'), 'ig_access_token を登録してください');
+  assert(e1.name === 'TokenError', 'TokenError ではありません');
+  // 期限切れ（トークンの値はメッセージに出さない）
+  const expired = fakeSupabase();
+  await t.saveToken(expired, 'threads', 'SECRET_EXPIRED_TOKEN', '2020-01-01T00:00:00Z');
+  const e2 = await assertRejects(() => t.requireToken(expired, 'threads'), '有効期限が切れています');
+  assert(!e2.message.includes('SECRET_EXPIRED_TOKEN'), 'メッセージにトークンが出ています');
+  assert(await t.requireToken(supabase, 'threads', new Date('2026-12-01')) === 'THTOK', '有効なトークンが返りません');
+});
+
+// ── 7) notify ──────────────────────────────────────────────────────────────
+test('notify: DRY RUN では送らない／環境変数が足りなくても投げない／送信失敗でも投げない', async () => {
+  const n = lib('notify.js');
+  let sent = [];
+  const sender = async (m) => { sent.push(m); };
+  resetEnv({ SNS_DRY_RUN: 'true', RESEND_API_KEY: 'k', ADMIN_NOTIFY_EMAIL: 'a@example.com' });
+  let r = (await captureConsole(() => n.sendNotification({ subject: 's', text: 't' }, { sender }))).value;
+  assert(r.reason === 'dry_run' && sent.length === 0, 'DRY RUN なのに送っています');
+  resetEnv({});
+  r = (await captureConsole(() => n.sendNotification({ subject: 's', text: 't' }, { sender }))).value;
+  assert(r.reason === 'missing_env' && r.missing.includes('ADMIN_NOTIFY_EMAIL') && sent.length === 0, 'missing_env の扱い');
+  resetEnv({ RESEND_API_KEY: 'k', ADMIN_NOTIFY_EMAIL: 'a@example.com' });
+  r = await n.notifyPublishFailure({ platform: 'threads', publicationId: 'p', postId: 'q', attempts: 2, error: 'エラー' }, { sender });
+  assert(r.sent === true && sent.length === 1 && sent[0].to === 'a@example.com' && sent[0].subject.includes('Threads') && sent[0].text.includes('エラー'), JSON.stringify(sent));
+  r = (await captureConsole(() => n.sendNotification({ subject: 's', text: 't' }, { sender: async () => { throw new Error('boom'); } }))).value;
+  assert(r.sent === false && r.reason === 'send_failed', '送信失敗で投げています');
+});
+
+// ── 8) internal ────────────────────────────────────────────────────────────
+test('internal: process.env.URL を使う（SITE_URL は使わない）／URL が無ければエラー／callInternal は未実装', async () => {
+  const i = lib('internal.js');
+  const secret = 'c'.repeat(40);
+  resetEnv({ URL: 'http://localhost:8888/', SITE_URL: 'https://syudoku.com', INTERNAL_FUNCTION_SECRET: secret });
+  const req = i.buildInternalRequest('publish', { publication_id: 'p1' });
+  assert(req.url === 'http://localhost:8888/.netlify/functions/sns-publish-background', req.url);
+  assert(!req.url.includes('syudoku.com'), 'SITE_URL を使っています');
+  assert(req.headers['X-Internal-Secret'] === secret && JSON.parse(req.body).publication_id === 'p1' && req.method === 'POST', '呼び出しの形が違います');
+  assertEq(Object.values(i.INTERNAL_FUNCTIONS), ['sns-generate-background', 'sns-render-background', 'sns-publish-background']);
+  resetEnv({ SITE_URL: 'https://syudoku.com', INTERNAL_FUNCTION_SECRET: secret });
+  await assertRejects(async () => i.buildInternalRequest('publish', {}), 'URL が未設定です');
+  resetEnv({ URL: 'http://localhost:8888', INTERNAL_FUNCTION_SECRET: 'short' });
+  await assertRejects(async () => i.buildInternalRequest('publish', {}), 'INTERNAL_FUNCTION_SECRET');
+  await assertRejects(async () => i.buildInternalRequest('unknown', {}), '不明な内部関数');
+  await assertRejects(() => i.callInternal(), '未実装');
+});
+
+// ── 9) publish.js ──────────────────────────────────────────────────────────
+test('publish: 正常系（DRY RUN）— published になり、container_id・external_id・permalink が入る。通知なし', async () => {
+  resetEnv({ SNS_DRY_RUN: 'true', IG_USER_ID: 'IG1' });
+  const { publishOne } = lib('publish.js');
+  const supabase = seed();
+  const calls = { notify: 0 };
+  const deps = { notify: { notifyPublishFailure: async () => { calls.notify++; } } };
+  const { value: r } = await captureConsole(() => publishOne({ supabase, publicationId: 'pub-1', deps }));
+  const row = supabase._db.sns_publications[0];
+  assert(r.ok && r.dryRun === true, JSON.stringify(r));
+  assert(row.status === 'published' && row.attempts === 1 && row.error_message === null, JSON.stringify(row));
+  assert(String(row.external_id).startsWith('dryrun_') && String(row.container_id).startsWith('dryrun_') && row.permalink.startsWith('dryrun://') && row.published_at, JSON.stringify(row));
+  assert(calls.notify === 0, '成功なのに通知しています');
+});
+
+test('publish: Threads も同じ流れで published（本文・トピックタグ・画像を渡す）', async () => {
+  resetEnv({ SNS_DRY_RUN: 'true', THREADS_USER_ID: 'TH1' });
+  const { publishOne } = lib('publish.js');
+  const supabase = seed({ platform: 'threads' });
+  const { deps, calls } = spyDeps();
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  assert(r.ok && r.platform === 'threads', JSON.stringify(r));
+  const a = calls.threads[0];
+  assert(a.userId === 'TH1' && a.text === 'Threadsの本文です。' && a.topicTag === '読書' && a.imageUrls.length === 3 && a.accessToken === 'SECRET_TH_TOKEN_456', '渡した内容が違います');
+  assert(calls.instagram.length === 0, 'Instagram を呼んでいます');
+  assert(supabase._db.sns_publications[0].status === 'published', '状態が published ではありません');
+});
+
+test('publish: Instagram のキャプションはハッシュタグ付き', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne } = lib('publish.js');
+  const supabase = seed();
+  const { deps, calls } = spyDeps();
+  await publishOne({ supabase, publicationId: 'pub-1', deps });
+  assert(calls.instagram[0].caption === 'キャプション\n\n#読書 #週読', JSON.stringify(calls.instagram[0].caption));
+});
+
+test('publish: 同じ公開を2回呼んでも、2回目は何もしない（公開は1回だけ）', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne } = lib('publish.js');
+  const supabase = seed();
+  const { deps, calls } = spyDeps();
+  const r1 = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  const r2 = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  assert(r1.ok && r2.skipped && r2.reason === 'status_published', JSON.stringify(r2));
+  assert(calls.instagram.length === 1, `公開が ${calls.instagram.length} 回呼ばれました`);
+});
+
+test('publish: 同時に2つ呼んでも、公開されるのは1つだけ', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne } = lib('publish.js');
+  const supabase = seed();
+  const { deps, calls } = spyDeps();
+  const [a, b] = await Promise.all([publishOne({ supabase, publicationId: 'pub-1', deps }), publishOne({ supabase, publicationId: 'pub-1', deps })]);
+  assert(calls.instagram.length === 1, `公開が ${calls.instagram.length} 回呼ばれました`);
+  assert([a, b].filter((x) => x.ok).length === 1 && [a, b].filter((x) => x.skipped).length === 1, JSON.stringify([a, b]));
+});
+
+test('publish: 取れない状態（publishing / canceled / 存在しない）は何もしない。failed は再試行できる（attempts が増える）', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne } = lib('publish.js');
+  for (const status of ['publishing', 'canceled']) {
+    const supabase = seed({ pubStatus: status });
+    const { deps, calls } = spyDeps();
+    const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+    assert(r.skipped && r.reason === `status_${status}` && calls.instagram.length === 0, `${status}: ${JSON.stringify(r)}`);
+  }
+  const none = await publishOne({ supabase: seed(), publicationId: 'nope', deps: spyDeps().deps });
+  assert(none.skipped && none.reason === 'not_found', JSON.stringify(none));
+  const supabase = seed({ pubStatus: 'failed', pub: { attempts: 1, error_message: '前回の失敗' } });
+  const { deps } = spyDeps();
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  const row = supabase._db.sns_publications[0];
+  assert(r.ok && row.attempts === 2 && row.status === 'published' && row.error_message === null, JSON.stringify(row));
+});
+
+test('publish: 承認していない下書きは公開しない（APIを呼ばず failed ＋ 通知）', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne } = lib('publish.js');
+  const supabase = seed({ postStatus: 'draft' });
+  const { deps, calls } = spyDeps();
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  const row = supabase._db.sns_publications[0];
+  assert(r.ok === false && row.status === 'failed' && row.error_message.includes('承認'), JSON.stringify(row));
+  assert(calls.instagram.length === 0 && calls.threads.length === 0, 'APIを呼んでいます');
+  assert(calls.notify.length === 1 && calls.notify[0].platform === 'instagram' && calls.notify[0].attempts === 1, '通知が1件のはず');
+});
+
+test('publish: 環境変数・トークンが無いときは、何が足りないかを示して failed（トークンの値は出さない）', async () => {
+  const { publishOne } = lib('publish.js');
+  resetEnv({});
+  let supabase = seed();
+  let r = await publishOne({ supabase, publicationId: 'pub-1', deps: spyDeps().deps });
+  assert(r.ok === false && r.error.includes('IG_USER_ID が未設定です'), r.error);
+  resetEnv({ IG_USER_ID: 'IG1' });
+  supabase = seed({ tokenSet: false });
+  r = await publishOne({ supabase, publicationId: 'pub-1', deps: spyDeps().deps });
+  assert(r.ok === false && r.error.includes('ig_access_token を登録してください'), r.error);
+  supabase = seed();
+  supabase._db.app_settings.find((x) => x.key === 'ig_access_token_expires_at').value = '2020-01-01T00:00:00Z';
+  r = await publishOne({ supabase, publicationId: 'pub-1', deps: spyDeps().deps });
+  assert(r.ok === false && r.error.includes('有効期限が切れています') && !r.error.includes('SECRET_IG_TOKEN_123'), r.error);
+});
+
+test('publish: 失敗の保存と通知。API のエラー文に含まれるトークンは伏せる', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne, safeMessage } = lib('publish.js');
+  const supabase = seed();
+  const { deps, calls } = spyDeps({
+    instagram: { publishCarousel: async () => { throw new Error('boom https://graph.instagram.com/x?access_token=SECRET_IG_TOKEN_123&a=1'); } },
+  });
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  const row = supabase._db.sns_publications[0];
+  assert(r.ok === false && row.status === 'failed' && !row.error_message.includes('SECRET_IG_TOKEN_123') && row.error_message.includes('access_token=***'), row.error_message);
+  assert(calls.notify.length === 1 && !JSON.stringify(calls.notify).includes('SECRET_IG_TOKEN_123'), '通知にトークンが出ています');
+  assert(safeMessage(new Error('x'.repeat(2000))).length === 500, '長さが抑えられていません');
+});
+
+test('publish: 再実行 — container_id を引き継ぐ／EXPIRED・ERROR なら container_id を消す／公開済み（external_id あり）なら再投稿せず permalink だけ取る', async () => {
+  resetEnv({ IG_USER_ID: 'IG1' });
+  const { publishOne } = lib('publish.js');
+  // 引き継ぐ
+  let supabase = seed({ pubStatus: 'failed', pub: { attempts: 1, container_id: 'cont-old' } });
+  let s = spyDeps();
+  await publishOne({ supabase, publicationId: 'pub-1', deps: s.deps });
+  assert(s.calls.instagram[0].containerId === 'cont-old', 'container_id を引き継いでいません');
+  // 期限切れ
+  supabase = seed({ pubStatus: 'failed', pub: { attempts: 1, container_id: 'cont-old' } });
+  const e = new Error('コンテナ EXPIRED'); e.details = { status_code: 'EXPIRED' };
+  s = spyDeps({ instagram: { publishCarousel: async () => { throw e; } } });
+  await publishOne({ supabase, publicationId: 'pub-1', deps: s.deps });
+  assert(supabase._db.sns_publications[0].container_id === null && supabase._db.sns_publications[0].status === 'failed', '期限切れのコンテナが残っています');
+  // 公開済み
+  supabase = seed({ pubStatus: 'failed', pub: { attempts: 1, external_id: 'media-ig', container_id: 'cont-ig' } });
+  s = spyDeps();
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps: s.deps });
+  assert(r.ok && s.calls.instagram.length === 0 && s.calls.getPermalink.length === 1, '公開済みなのに再投稿しています');
+  assert(supabase._db.sns_publications[0].status === 'published' && supabase._db.sns_publications[0].permalink, '結果が保存されていません');
+});
+
+// ── 実行 ────────────────────────────────────────────────────────────────────
+async function runDbSmoke() {
+  if (process.env.SNS_DRY_RUN !== 'true') {
+    throw new Error('--db は SNS_DRY_RUN=true が必須です（Meta への通信・メール送信を止めるため）。例: SNS_DRY_RUN=true node scripts/test-sns-lib.js --db');
+  }
+  try {
+    fs.readFileSync(path.join(ROOT, '.env'), 'utf8').split('\n').forEach((line) => {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+      if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    });
+  } catch (_) { /* .env が無くても、環境変数があれば動く */ }
+  process.env.IG_USER_ID = process.env.IG_USER_ID || 'smoke-ig';
+  process.env.THREADS_USER_ID = process.env.THREADS_USER_ID || 'smoke-th';
+
+  const { randomUUID } = require('node:crypto');
+  const { getSupabase, BUCKET } = lib('supabase.js');
+  const { publishOne } = lib('publish.js');
+  const { cleanup } = require('./cleanup-sns-test');
+  const supabase = getSupabase();
+  const steps = [];
+  const ok = (name, cond, detail) => { steps.push({ name, ok: Boolean(cond), detail: detail || '' }); };
+
+  const count = async (table) => {
+    const { count: c, error } = await supabase.from(table).select('*', { count: 'exact', head: true });
+    if (error) throw new Error(`${table}: ${error.message}`);
+    return c;
+  };
+  const subsBefore = await count('subscribers');
+  const testBefore = (await supabase.from('sns_posts').select('id').eq('is_test', true)).data.length;
+  ok('開始前に、is_test の行が残っていない', testBefore === 0, `${testBefore}件`);
+
+  const postId = randomUUID();
+  const path1 = `dryrun/${postId}/slide_01.jpg`;
+  const tinyJpeg = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+  const up = await supabase.storage.from(BUCKET).upload(path1, tinyJpeg, { contentType: 'image/jpeg', upsert: true });
+  const bucketOk = !up.error;
+  ok(`Storage（${BUCKET}/dryrun/）に画像を置ける`, bucketOk, up.error ? up.error.message : '');
+
+  const ins = await supabase.from('sns_posts').insert({
+    id: postId, source_title: 'SMOKE TEST', book_title: 'SMOKE TEST', slides: [], caption: 'smoke', hashtags: ['smoke'],
+    image_urls: ['https://example.com/1.jpg', 'https://example.com/2.jpg'], status: 'approved', threads_text: 'smoke', origin: 'manual', is_test: true,
+  });
+  ok('sns_posts に is_test=true の行を作れる', !ins.error, ins.error ? ins.error.message : '');
+  const pubIds = {};
+  for (const platform of ['instagram', 'threads']) {
+    const r = await supabase.from('sns_publications').insert({ post_id: postId, platform, status: 'scheduled', scheduled_at: new Date(Date.now() - 60000).toISOString() }).select().maybeSingle();
+    ok(`sns_publications（${platform}）の行を作れる`, !r.error && r.data, r.error ? r.error.message : '');
+    pubIds[platform] = r.data && r.data.id;
+  }
+  const dupe = await supabase.from('sns_publications').insert({ post_id: postId, platform: 'instagram', status: 'scheduled' });
+  ok('同じ（post_id, platform）は二重に作れない（unique）', Boolean(dupe.error), '');
+  const badStatus = await supabase.from('sns_posts').update({ status: 'published' }).eq('id', postId);
+  ok('sns_posts.status は draft / approved / archived 以外を拒否する（check）', Boolean(badStatus.error), '');
+
+  // トークンは、本物を使わず、代役を渡す（app_settings には何も書かない）
+  const deps = { tokens: { requireToken: async () => 'smoke-token' } };
+  for (const platform of ['instagram', 'threads']) {
+    if (!pubIds[platform]) continue;
+    const [a, b] = await Promise.all([publishOne({ supabase, publicationId: pubIds[platform], deps }), publishOne({ supabase, publicationId: pubIds[platform], deps })]);
+    ok(`${platform}: DRY RUN で published になる（同時に2回呼んでも1回だけ）`, [a, b].filter((x) => x.ok).length === 1 && [a, b].filter((x) => x.skipped).length === 1, JSON.stringify([a.ok, a.skipped, b.ok, b.skipped]));
+    const row = (await supabase.from('sns_publications').select('*').eq('id', pubIds[platform]).maybeSingle()).data;
+    ok(`${platform}: 状態・external_id（dryrun_）・permalink が保存されている`, row && row.status === 'published' && String(row.external_id).startsWith('dryrun_') && row.permalink && row.attempts === 1, row ? `${row.status}/${row.attempts}` : '行なし');
+  }
+
+  // 片付け：まず、何を消すかを確認（--yes なし）→ 消す
+  const plan = await cleanup({ supabase, yes: false, log: () => {} });
+  ok('片付けの対象は、今作ったテスト行だけ', plan.posts.length === 1 && plan.posts[0].id === postId, `${plan.posts.length}件`);
+  await cleanup({ supabase, yes: true, log: () => {} });
+  const left = (await supabase.from('sns_posts').select('id').eq('is_test', true)).data.length;
+  const pubsLeft = (await supabase.from('sns_publications').select('id').eq('post_id', postId)).data.length;
+  ok('片付け後、is_test の行と、紐づく公開（CASCADE）が残っていない', left === 0 && pubsLeft === 0, `posts=${left}, publications=${pubsLeft}`);
+  const { listDryrunFiles } = require('./cleanup-sns-test');
+  const filesLeft = bucketOk ? (await listDryrunFiles(supabase)).length : 0;
+  ok('片付け後、Storage の dryrun/ に画像が残っていない', filesLeft === 0, `${filesLeft}ファイル`);
+  const subsAfter = await count('subscribers');
+  ok('subscribers の件数が変わっていない', subsBefore === subsAfter, `${subsBefore}→${subsAfter}`);
+  return steps;
+}
+
+(async () => {
+  let failed = 0;
+  console.log('■ オフライン検証');
+  for (const t of tests) {
+    try {
+      const detail = await t.fn();
+      results.push({ name: t.name, ok: true });
+      console.log(`  PASS  ${t.name}${detail ? `（${detail}）` : ''}`);
+    } catch (err) {
+      failed++;
+      results.push({ name: t.name, ok: false });
+      console.log(`  FAIL  ${t.name}\n        → ${err.message}`);
+    } finally {
+      resetEnv(Object.fromEntries(Object.entries(ORIGINAL_ENV).filter(([, v]) => v !== undefined)));
+    }
+  }
+  console.log(`\n  ${tests.length - failed}/${tests.length} 件 PASS${failed ? `、${failed} 件 FAIL` : ''}`);
+
+  if (process.argv.includes('--db')) {
+    console.log('\n■ DB の確認（SNS_DRY_RUN=true。is_test=true の行だけを作り、最後に片付ける）');
+    try {
+      const steps = await runDbSmoke();
+      for (const s of steps) {
+        if (!s.ok) failed++;
+        console.log(`  ${s.ok ? 'PASS' : 'FAIL'}  ${s.name}${!s.ok && s.detail ? `\n        → ${s.detail}` : ''}`);
+      }
+      console.log(`\n  ${steps.filter((s) => s.ok).length}/${steps.length} 件 PASS`);
+    } catch (err) {
+      failed++;
+      console.log(`  FAIL  DBの確認が途中で止まりました\n        → ${err.message}\n        （残った行は、node scripts/cleanup-sns-test.js --yes で片付けられます）`);
+    }
+  }
+  process.exit(failed ? 1 : 0);
+})();
