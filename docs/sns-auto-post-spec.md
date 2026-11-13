@@ -368,3 +368,16 @@ netlify/functions/lib/
 ```sql
 alter table public.sns_posts add column is_test boolean not null default false;
 ```
+
+---
+
+## 改訂 v1.2（2026-11-13、Phase 2 開始時に確定）
+v1.1 の表と本文より優先する。
+
+| # | 論点 | 決定 |
+|---|---|---|
+| 23 | 旧 `instagram-*` 関数 | **Phase 2 では触らない**。Phase 3〜4 で `sns-*` として作り直し、**Phase 7 でまとめて消す**（旧関数・`lib/instagram-api.js`・`admin-instagram.*` を一緒に） |
+| 24 | `lib/instagram-api.js` | **改名しない**。旧関数が `require` したまま残るため、改名すると Netlify の関数のバンドルが失敗してデプロイ全体が落ちる。`lib/instagram.js` を**新規ファイル**として作る |
+| 25 | 全関数の `require` チェック | Phase 2〜6 は、**どのコミットの時点でも** `netlify/functions/*.js` が全部 `require` できることを、`scripts/test-sns-lib.js` で毎回確かめる |
+| 26 | トークン期限のキー名（§3 本文の訂正） | §3 本文の `ig_token_expires_at` / `threads_token_expires_at` は古い。正しくは **`ig_access_token_expires_at` / `threads_access_token_expires_at`**（v1.1 #2） |
+| 27 | DB適用 | 2026-11-13 に `sns_unify` として適用済み（`sns_posts` 18列（`is_test` を含む）・`sns_publications`・`sns_insights`・`sns_account_daily`・`subscribers.source_detail`。RLS 有効・ポリシーなし） |
