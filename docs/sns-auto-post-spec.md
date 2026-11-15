@@ -302,7 +302,7 @@ netlify/functions/lib/
 - 次を順に確認し、結果を表にして報告する:
   1. 手動で下書きを生成できる（画像10枚・IGキャプション・Threads本文）
   2. `npx netlify functions:invoke sns-draft-weekly` で下書きが1件だけできる（2回目は作られない）
-  3. 承認 → 予約（過去の時刻）→ `npx netlify functions:invoke sns-publish-due` で DRY RUN の公開が `published` になる
+  3. 承認 → `publish_now`、または DB への直接書き込みで過去の予約（`scheduled_at` が過去の `scheduled`）を作る → `npx netlify functions:invoke sns-publish-due` で DRY RUN の公開が `published` になる（`schedule` は過去の時刻を拒否する。v1.2 #30）
   4. 承認していない下書きは予約APIが 400 を返す
   5. 同じ公開を2回呼んでも、2回目は何もしない
   6. 500字を超える Threads 本文は保存も投稿もできない
@@ -384,6 +384,7 @@ v1.1 の表と本文より優先する。
 | 28 | Threads のベースURL | `graph.threads.com`（公式ドキュメントに合わせる）を既定にする（`THREADS_GRAPH_HOST` で切り替え可）。**トークン投入後の接続テスト**（`getMe` を `.com` と `.net` の両方で実行）で確定し、通った方を既定にする。それまでは現状のまま |
 | 29 | 生成の禁止語・hook の検証・再生成 | **禁止語の一覧**は `netlify/functions/lib/sns-validate.js` の先頭の定数 `FORBIDDEN_WORDS` にまとめる（下記）。判定するときは、**本の題名・著者名・microCMS の引用（quote）に含まれる語は除外**する（題名に「教養」が入っている本でも、題名を書いただけで弾かれない）。「ベストセラー」は弾かず LLM に任せる。**hook（1枚目の見出し）は LLM が作る**。検証は、30字以内／禁止語なし／本の題名をそのまま繰り返しただけになっていない。`book_title` / `book_slug` / `issue_label` は microCMS と `week-utils` から機械的に決める。`threads_text` の末尾のリンク（`https://syudoku.com/?utm_source=threads`）は機械的に付ける。検証に失敗したら、**1回だけ**、引っかかった理由を具体的に渡して再生成する |
 | 30 | Phase 4（承認・予約・自動実行）の決定 | 下の「#30 の内容」のとおり。予約時刻の初期値・止まった公開の救済の分岐・確認の文言・通知の回数・画像の保存先を決めた |
+| 31 | Phase 5（トークンの自動更新）の決定 | `sns-token-refresh` を新しく作り、Instagram と Threads を毎週月曜 04:10 JST（UTC `10 19 * * 0`）に更新する。旧 `instagram-token-refresh`（月1回）は Phase 7 まで触らない。**トークンが未設定なら、何もしない（ログだけ・メールしない）**。**発行から24時間たっていないトークンは、エラーにせずスキップ**（期限から逆算した発行時刻と、保存時刻の、短いほうで判定。24時間ちょうどは更新する）。更新できたら、新しいトークンと期限を `ig_access_token_expires_at` / `threads_access_token_expires_at` に保存する。**更新に失敗したら、残り14日以下（期限切れ・期限不明を含む）のときだけメール**（15日以上は、メールしない）。`SNS_DRY_RUN=true` のときは、API も保存もしない。トークンの値は、ログ・メール・戻り値に出さない（エラー文に含まれていた場合も伏せる） |
 
 #### 禁止語の一覧（#29。正本は `sns-validate.js` の `FORBIDDEN_WORDS`）
 - 煽り：「絶対」「必ず読むべき」「読まないと損」「今すぐ」「限定」「人生が変わる」「衝撃」「ヤバい」「神本」「マスト」

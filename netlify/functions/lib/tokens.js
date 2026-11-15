@@ -44,6 +44,23 @@ async function getToken(supabase, platform, now = new Date()) {
   return { token: token || null, expiresAt: expiresAt || null, daysLeft: daysUntil(expiresAt, now) };
 }
 
+/**
+ * { token, expiresAt, daysLeft, storedAt }。storedAt は、トークンの行の updated_at（保存・更新した時刻）。
+ * トークンの発行からの経過時間（Threads は発行から24時間以上たったものだけ更新できる）の目安に使う。
+ */
+async function getTokenRecord(supabase, platform, now = new Date()) {
+  const k = keysFor(platform);
+  const { data, error } = await supabase.from('app_settings').select('value, updated_at').eq('key', k.token).maybeSingle();
+  if (error) throw error;
+  const expiresAt = await getSetting(supabase, k.expiresAt);
+  return {
+    token: data && data.value ? data.value : null,
+    expiresAt: expiresAt || null,
+    daysLeft: daysUntil(expiresAt, now),
+    storedAt: data && data.updated_at ? data.updated_at : null,
+  };
+}
+
 /** 投稿に使うトークンを返す。未設定・期限切れなら TokenError。 */
 async function requireToken(supabase, platform, now = new Date()) {
   const k = keysFor(platform);
@@ -68,4 +85,4 @@ async function saveToken(supabase, platform, token, expiresAt) {
   if (expiresAt) await setSetting(supabase, k.expiresAt, new Date(expiresAt).toISOString());
 }
 
-module.exports = { KEYS, TokenError, daysUntil, getToken, requireToken, saveToken };
+module.exports = { KEYS, TokenError, daysUntil, getToken, getTokenRecord, requireToken, saveToken };

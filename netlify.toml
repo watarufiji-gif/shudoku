@@ -21,6 +21,10 @@
 [functions."sns-publish-due"]
   schedule = "*/15 * * * *"
 
+# 毎週月曜 04:10 JST に、Instagram と Threads の長期アクセストークン（60日有効）を更新する
+[functions."sns-token-refresh"]
+  schedule = "10 19 * * 0"
+
 [build.environment]
   NODE_VERSION = "22"
   # playwright は devDependencies だが、Netlifyが常にNODE_ENV=productionで

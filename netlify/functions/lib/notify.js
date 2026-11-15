@@ -104,6 +104,32 @@ function notifyForceRepublish({ platform, publicationId, postId }, opts) {
   );
 }
 
+/**
+ * アクセストークンの自動更新に失敗したことを通知する（期限が近いとき）。トークンの値は、載せない。
+ *   daysLeft … 期限までの日数（不明なら null）
+ */
+function notifyTokenRefreshFailure({ platform, daysLeft, expiresAt, reason }, opts) {
+  const label = platform === 'threads' ? 'Threads' : 'Instagram';
+  const key = platform === 'threads' ? 'threads_access_token' : 'ig_access_token';
+  const left = daysLeft === null || daysLeft === undefined ? '期限は不明です' : daysLeft < 0 ? '期限が切れています' : `期限まで、あと${daysLeft}日です`;
+  return sendNotification(
+    {
+      subject: `【週読】${label}のアクセストークンの更新に失敗しました（${daysLeft === null || daysLeft === undefined ? '期限不明' : daysLeft < 0 ? '期限切れ' : `残り${daysLeft}日`}）`,
+      text: [
+        `${label}のアクセストークンを自動で更新できませんでした。${left}。`,
+        expiresAt ? `有効期限: ${expiresAt}` : null,
+        '',
+        `理由: ${reason}`,
+        '',
+        '期限が切れると、投稿・数字の取得が止まります。切れる前に、トークンを再発行して、',
+        `Supabase の app_settings の ${key} を更新してください（手順は INSTAGRAM_SETUP.md）。`,
+        '毎週月曜に、もう一度、自動で更新を試します。',
+      ].filter((l) => l !== null).join('\n'),
+    },
+    opts
+  );
+}
+
 /** 管理画面のURL（メールに載せる）。公開サイトのURL（SITE_URL）に /admin-sns を付ける。 */
 function adminUrl() {
   return `${(process.env.SITE_URL || 'https://syudoku.com').replace(/\/$/, '')}/admin-sns`;
@@ -148,4 +174,4 @@ function notifyGenerateFailure({ bookTitle, postId, origin, error }, opts) {
   );
 }
 
-module.exports = { sendNotification, notifyPublishFailure, notifyPublishedUnknown, notifyForceRepublish, notifyDraftReady, notifyGenerateFailure, adminUrl };
+module.exports = { sendNotification, notifyTokenRefreshFailure, notifyPublishFailure, notifyPublishedUnknown, notifyForceRepublish, notifyDraftReady, notifyGenerateFailure, adminUrl };
