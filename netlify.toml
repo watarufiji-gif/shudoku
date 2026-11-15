@@ -13,6 +13,10 @@
 [functions."instagram-token-refresh"]
   schedule = "0 3 1 * *"
 
+# 毎週土曜 10:05 JST（send-weekly の5分後）に、その朝公開された本の SNS 下書きを自動で作り始める（承認はしない）
+[functions."sns-draft-weekly"]
+  schedule = "5 1 * * 6"
+
 [build.environment]
   NODE_VERSION = "22"
   # playwright は devDependencies だが、Netlifyが常にNODE_ENV=productionで

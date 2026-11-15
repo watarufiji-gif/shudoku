@@ -12,13 +12,14 @@ const { requireEnv } = require('./env');
 // カルーセル画像を置く Storage バケット（既存の instagram-render と同じ名前・同じ上書き用の変数）
 const BUCKET = process.env.SUPABASE_INSTAGRAM_BUCKET || 'instagram-carousels';
 
-let cached = null;
+let cached = null; // { url, key, client }
 
 function getSupabase() {
-  if (cached) return cached;
   const env = requireEnv(['SUPABASE_URL', 'SUPABASE_SERVICE_KEY']);
-  cached = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY);
-  return cached;
+  // 接続先・キーが変わったときは、作り直す（古い接続情報のクライアントを使い回さない）
+  if (cached && cached.url === env.SUPABASE_URL && cached.key === env.SUPABASE_SERVICE_KEY) return cached.client;
+  cached = { url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY, client: createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY) };
+  return cached.client;
 }
 
 module.exports = { getSupabase, BUCKET };

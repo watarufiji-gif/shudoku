@@ -93,47 +93,7 @@ async function withFetch(handler, fn) {
   return calls;
 }
 
-/** supabase-js の、このテストで使う範囲だけの代役（メモリ上の表）。 */
-function fakeSupabase(initial = {}) {
-  const db = { sns_posts: [], sns_publications: [], app_settings: [], _failUpdate: null, ...initial };
-  function builder(table) {
-    const st = { op: 'select', filters: [], patch: null, selectCalled: false, single: false, row: null, opts: null };
-    const api = {
-      select() { st.selectCalled = true; return api; },
-      update(patch) { st.op = 'update'; st.patch = patch; return api; },
-      upsert(row, opts) { st.op = 'upsert'; st.row = row; st.opts = opts; return api; },
-      delete() { st.op = 'delete'; return api; },
-      eq(k, v) { st.filters.push((r) => r[k] === v); return api; },
-      in(k, vs) { st.filters.push((r) => vs.includes(r[k])); return api; },
-      maybeSingle() { st.single = true; return api; },
-      then(resolve, reject) { return Promise.resolve(exec()).then(resolve, reject); },
-    };
-    function exec() {
-      const rows = db[table].filter((r) => st.filters.every((f) => f(r)));
-      if (st.op === 'upsert') {
-        const key = st.opts && st.opts.onConflict;
-        const hit = key ? db[table].find((r) => r[key] === st.row[key]) : null;
-        if (hit) Object.assign(hit, st.row); else db[table].push({ ...st.row });
-        return { data: null, error: null };
-      }
-      if (st.op === 'update') {
-        // テスト用：特定の更新だけ、supabase-js と同じく「例外ではなく { error } を返す」失敗にする
-        const injected = db._failUpdate ? db._failUpdate(table, st.patch) : null;
-        if (injected) return { data: null, error: { message: injected } };
-        rows.forEach((r) => Object.assign(r, st.patch)); // 同期で行うので、競合しても1件しか通らない
-        if (!st.selectCalled) return { data: null, error: null };
-        return { data: st.single ? rows[0] || null : rows, error: null };
-      }
-      if (st.op === 'delete') {
-        db[table] = db[table].filter((r) => !rows.includes(r));
-        return { data: null, error: null };
-      }
-      return { data: st.single ? rows[0] || null : rows, error: null };
-    }
-    return api;
-  }
-  return { from: builder, _db: db, failUpdates: (fn) => { db._failUpdate = fn; } };
-}
+const { fakeSupabase } = require('./lib/fake-supabase');
 
 const FUTURE = () => new Date(Date.now() + 30 * 86400000).toISOString();
 const IMAGES = ['https://example.com/1.jpg', 'https://example.com/2.jpg', 'https://example.com/3.jpg'];
@@ -227,6 +187,17 @@ test('auth: 管理者のBearer／内部呼び出しの秘密（32字以上）／
   assert(!checkInternal({ headers: { 'x-internal-secret': 'short' } }), '32字未満の秘密を許しています');
   resetEnv({});
   assert(!checkAuth({ headers: { authorization: 'Bearer ' } }) && !checkInternal({ headers: { 'x-internal-secret': '' } }), '未設定のとき拒否するはず');
+});
+
+test('supabase: 接続先・キーが変わったら、クライアントを作り直す（古い接続情報を使い回さない）', async () => {
+  const { getSupabase } = lib('supabase.js');
+  resetEnv({ SUPABASE_URL: 'https://aaa.supabase.co', SUPABASE_SERVICE_KEY: 'k1' });
+  const a = getSupabase();
+  assert(getSupabase() === a, '同じ接続情報なら、使い回すはず');
+  process.env.SUPABASE_URL = 'https://bbb.supabase.co';
+  assert(getSupabase() !== a, '接続先が変わったのに、使い回しています');
+  resetEnv({});
+  await assertRejects(async () => getSupabase(), 'SUPABASE_URL、SUPABASE_SERVICE_KEY が未設定です');
 });
 
 // ── 3) dry-run ─────────────────────────────────────────────────────────────
@@ -673,6 +644,7 @@ async function runDbSmoke() {
       if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
     });
   } catch (_) { /* .env が無くても、環境変数があれば動く */ }
+  require('./lib/retry-fetch').installRetryFetch(); // 一時的な通信エラーは、数回だけ再試行する（この検証だけ）
   process.env.IG_USER_ID = process.env.IG_USER_ID || 'smoke-ig';
   process.env.THREADS_USER_ID = process.env.THREADS_USER_ID || 'smoke-th';
 

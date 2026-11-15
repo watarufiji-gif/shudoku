@@ -60,16 +60,21 @@ const CASES = [
 ];
 
 // ── v1（現行）の読み込み ────────────────────────────────────────────────────
-// v2 より前（segmentJa を使わない版）の render-carousel.js を持つコミットを探す。
-function findV1Ref() {
-  const refs = process.env.V1_REF ? [process.env.V1_REF] : ['HEAD', 'HEAD~1', 'HEAD~2', 'HEAD~3'];
-  for (const ref of refs) {
+// v2 より前（segmentJa を使わない版）のファイルを、git の履歴から取り出す。
+// そのファイルを変更したコミットを新しい順にたどり、marker を含まない最初の版を使う。
+function showFileWithout(file, marker) {
+  const revs = execFileSync('git', ['log', '--format=%H', '-n', '60', '--', file], { cwd: ROOT }).toString().trim().split('\n').filter(Boolean);
+  for (const ref of revs) {
     try {
-      const src = execFileSync('git', ['show', `${ref}:netlify/functions/lib/render-carousel.js`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
-      if (!src.includes('segmentJa')) return { ref, src };
+      const src = execFileSync('git', ['show', `${ref}:${file}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+      if (!src.includes(marker)) return { ref, src };
     } catch (_) { /* 次の候補へ */ }
   }
-  throw new Error('v1（segmentJa を使わない版）の render-carousel.js が見つかりません。V1_REF にコミットを指定してください。');
+  throw new Error(`${file} の、${marker} を使わない版が、履歴に見つかりません。`);
+}
+
+function findV1Ref() {
+  return showFileWithout('netlify/functions/lib/render-carousel.js', 'segmentJa');
 }
 
 let V1_REF = null;
@@ -415,7 +420,7 @@ async function main() {
 
   // ── ⑩ escWithWbr の出力が、変更前（HEAD）から変わらない ────────────────
   {
-    const headSrc = execFileSync('git', ['show', `${V1_REF}:scripts/lib/text-wrap.js`], { cwd: ROOT }).toString();
+    const headSrc = showFileWithout('scripts/lib/text-wrap.js', 'segmentJa').src;
     const headFile = path.join(V1_DIR, 'text-wrap-head.js');
     fs.writeFileSync(headFile, headSrc);
     const head = require(headFile);

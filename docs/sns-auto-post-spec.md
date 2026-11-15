@@ -382,3 +382,9 @@ v1.1 の表と本文より優先する。
 | 26 | トークン期限のキー名（§3 本文の訂正） | §3 本文の `ig_token_expires_at` / `threads_token_expires_at` は古い。正しくは **`ig_access_token_expires_at` / `threads_access_token_expires_at`**（v1.1 #2） |
 | 27 | DB適用 | 2026-11-13 に `sns_unify` として適用済み（`sns_posts` 18列（`is_test` を含む）・`sns_publications`・`sns_insights`・`sns_account_daily`・`subscribers.source_detail`。RLS 有効・ポリシーなし） |
 | 28 | Threads のベースURL | `graph.threads.com`（公式ドキュメントに合わせる）を既定にする（`THREADS_GRAPH_HOST` で切り替え可）。**トークン投入後の接続テスト**（`getMe` を `.com` と `.net` の両方で実行）で確定し、通った方を既定にする。それまでは現状のまま |
+| 29 | 生成の禁止語・hook の検証・再生成 | **禁止語の一覧**は `netlify/functions/lib/sns-validate.js` の先頭の定数 `FORBIDDEN_WORDS` にまとめる（下記）。判定するときは、**本の題名・著者名・microCMS の引用（quote）に含まれる語は除外**する（題名に「教養」が入っている本でも、題名を書いただけで弾かれない）。「ベストセラー」は弾かず LLM に任せる。**hook（1枚目の見出し）は LLM が作る**。検証は、30字以内／禁止語なし／本の題名をそのまま繰り返しただけになっていない。`book_title` / `book_slug` / `issue_label` は microCMS と `week-utils` から機械的に決める。`threads_text` の末尾のリンク（`https://syudoku.com/?utm_source=threads`）は機械的に付ける。検証に失敗したら、**1回だけ**、引っかかった理由を具体的に渡して再生成する |
+
+#### 禁止語の一覧（#29。正本は `sns-validate.js` の `FORBIDDEN_WORDS`）
+- 煽り：「絶対」「必ず読むべき」「読まないと損」「今すぐ」「限定」「人生が変わる」「衝撃」「ヤバい」「神本」「マスト」
+- 社会的証明：「好評」「話題」「大人気」「売れてる」「絶賛」「殺到」
+- 身構えさせる語：「書評」「教養」「要約」

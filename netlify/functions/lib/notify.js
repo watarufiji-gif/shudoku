@@ -59,4 +59,48 @@ function notifyPublishFailure({ platform, publicationId, postId, attempts, error
   );
 }
 
-module.exports = { sendNotification, notifyPublishFailure };
+/** 管理画面のURL（メールに載せる）。公開サイトのURL（SITE_URL）に /admin-sns を付ける。 */
+function adminUrl() {
+  return `${(process.env.SITE_URL || 'https://syudoku.com').replace(/\/$/, '')}/admin-sns`;
+}
+
+/** 毎週の下書きができたことを知らせる。 */
+function notifyDraftReady({ bookTitle, issueLabel, postId, warnings }, opts) {
+  const warn = warnings && warnings.length
+    ? ['', `画像に収まらなかったスライドがあります: スライド${warnings.map((w) => w.slide).join('、')}（管理画面で文言を短くしてください）`]
+    : [];
+  return sendNotification(
+    {
+      subject: `【週読】今週の下書きができました${issueLabel ? `（${issueLabel}）` : ''}`,
+      text: [
+        `「${bookTitle || '今週の本'}」の、Instagram と Threads の下書きができました。`,
+        '承認するまで、公開はされません。内容を確認してください。',
+        ...warn,
+        '',
+        `管理画面: ${adminUrl()}`,
+        `下書きID: ${postId}`,
+      ].join('\n'),
+    },
+    opts
+  );
+}
+
+/** 下書きの生成に失敗したことを知らせる。 */
+function notifyGenerateFailure({ bookTitle, postId, origin, error }, opts) {
+  return sendNotification(
+    {
+      subject: '【週読】下書きの生成に失敗しました',
+      text: [
+        `「${bookTitle || '(題名なし)'}」の下書きを、生成できませんでした${origin === 'weekly_auto' ? '（毎週の自動生成）' : ''}。`,
+        '',
+        `理由: ${error}`,
+        `下書きID: ${postId}`,
+        '',
+        `管理画面から、手動で生成し直せます: ${adminUrl()}`,
+      ].join('\n'),
+    },
+    opts
+  );
+}
+
+module.exports = { sendNotification, notifyPublishFailure, notifyDraftReady, notifyGenerateFailure, adminUrl };
