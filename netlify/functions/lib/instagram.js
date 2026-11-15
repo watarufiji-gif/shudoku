@@ -19,8 +19,9 @@ const GRAPH_VERSION = 'v23.0';
 const GRAPH_HOST = process.env.IG_GRAPH_HOST || 'graph.instagram.com';
 const GRAPH_BASE = `https://${GRAPH_HOST}/${GRAPH_VERSION}`;
 
-const POLL_INTERVAL_MS = 5000; // コンテナの状態確認の間隔
-const POLL_TIMEOUT_MS = 3 * 60 * 1000; // 最大3分待つ
+// 公式の推奨（1分に1回、最大5分）に寄せて、10秒間隔・最大5分。Threads は5秒間隔・最大3分のまま
+const POLL_INTERVAL_MS = 10 * 1000;
+const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
 class InstagramApiError extends Error {
   constructor(message, details) {
@@ -177,6 +178,8 @@ async function getMe({ accessToken }) {
 module.exports = {
   InstagramApiError,
   GRAPH_BASE,
+  POLL_INTERVAL_MS,
+  POLL_TIMEOUT_MS,
   createItemContainer,
   createCarouselContainer,
   waitForContainer,

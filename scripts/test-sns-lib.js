@@ -300,6 +300,24 @@ test('Instagram: ERROR / EXPIRED / タイムアウトはエラー。2〜10枚の
   await assertRejects(() => ig.publishCarousel({ igUserId: 'IG1', accessToken: 't', imageUrls: new Array(11).fill('a'), caption: 'c' }), '2〜10枚');
 });
 
+test('Instagram: コンテナ確認の既定は「10秒間隔・最大5分」（Threads は5秒間隔・最大3分のまま）', async () => {
+  resetEnv({});
+  const ig = lib('instagram.js');
+  assert(ig.POLL_INTERVAL_MS === 10000 && ig.POLL_TIMEOUT_MS === 300000, `${ig.POLL_INTERVAL_MS}/${ig.POLL_TIMEOUT_MS}`);
+  // 既定のまま、ずっと IN_PROGRESS のとき：10秒ずつ30回待ってから、300秒でタイムアウトする（待機は偽物なので一瞬）
+  const waits = [];
+  await withFetch(async () => ({ json: { status_code: 'IN_PROGRESS' } }), async () => {
+    await assertRejects(() => ig.waitForContainer({ containerId: 'c', accessToken: 't', sleep: async (ms) => { waits.push(ms); } }), '300 秒以内に終わりません');
+  });
+  assert(waits.length === 30 && waits.every((w) => w === 10000), `待機: ${waits.length}回 / ${waits[0]}ms`);
+  const th = lib('threads.js');
+  const thWaits = [];
+  await withFetch(async () => ({ json: { status: 'IN_PROGRESS' } }), async () => {
+    await assertRejects(() => th.waitForContainer({ containerId: 'c', accessToken: 't', sleep: async (ms) => { thWaits.push(ms); } }), '180 秒以内に終わりません');
+  });
+  assert(thWaits.length === 36 && thWaits.every((w) => w === 5000), `Threads の待機: ${thWaits.length}回 / ${thWaits[0]}ms`);
+});
+
 test('Instagram: コンテナが渡されたら、子・カルーセルを作り直さない（再実行）。onContainer / onPublished が呼ばれる', async () => {
   resetEnv({});
   const ig = lib('instagram.js');
