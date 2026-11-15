@@ -19,4 +19,9 @@ async function setSetting(supabase, key, value) {
   if (error) throw error;
 }
 
-module.exports = { getSetting, setSetting };
+async function deleteSetting(supabase, key) {
+  const { error } = await supabase.from('app_settings').delete().eq('key', key);
+  if (error) throw error;
+}
+
+module.exports = { getSetting, setSetting, deleteSetting };

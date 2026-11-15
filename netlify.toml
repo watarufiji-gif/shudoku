@@ -25,6 +25,10 @@
 [functions."sns-token-refresh"]
   schedule = "10 19 * * 0"
 
+# 毎日 04:30 JST に、投稿ごと・アカウント単位の数字（インサイト）を取得して保存する
+[functions."sns-insights-sync"]
+  schedule = "30 19 * * *"
+
 [build.environment]
   NODE_VERSION = "22"
   # playwright は devDependencies だが、Netlifyが常にNODE_ENV=productionで

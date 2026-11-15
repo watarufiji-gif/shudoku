@@ -423,7 +423,7 @@ test('internal: process.env.URL を使う（SITE_URL は使わない）／URL �
   assert(req.url === 'http://localhost:8888/.netlify/functions/sns-publish-background', req.url);
   assert(!req.url.includes('syudoku.com'), 'SITE_URL を使っています');
   assert(req.headers['X-Internal-Secret'] === secret && JSON.parse(req.body).publication_id === 'p1' && req.method === 'POST', '呼び出しの形が違います');
-  assertEq(Object.values(i.INTERNAL_FUNCTIONS), ['sns-generate-background', 'sns-render-background', 'sns-publish-background']);
+  assertEq(Object.values(i.INTERNAL_FUNCTIONS), ['sns-generate-background', 'sns-render-background', 'sns-publish-background', 'sns-insights-sync-background']);
   resetEnv({ SITE_URL: 'https://syudoku.com', INTERNAL_FUNCTION_SECRET: secret });
   await assertRejects(async () => i.buildInternalRequest('publish', {}), 'URL が未設定です');
   resetEnv({ URL: 'http://localhost:8888', INTERNAL_FUNCTION_SECRET: 'short' });

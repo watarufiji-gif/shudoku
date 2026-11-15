@@ -130,6 +130,30 @@ function notifyTokenRefreshFailure({ platform, daysLeft, expiresAt, reason }, op
   );
 }
 
+/**
+ * 数字（インサイト）の取得が、認証エラーで続けて失敗していることを通知する。
+ * トークンの期限は残っているので、期限のメール（Phase 5）は出ない。パスワードの変更・アプリの権限の取り消しなどが疑われる。
+ */
+function notifyInsightsAuthError({ platform, since, days }, opts) {
+  const label = platform === 'threads' ? 'Threads' : 'Instagram';
+  const key = platform === 'threads' ? 'threads_access_token' : 'ig_access_token';
+  return sendNotification(
+    {
+      subject: `【週読】${label}の数字を取得できません（認証エラーが${days}日続いています）`,
+      text: [
+        `${label}の数字（閲覧・リーチ・フォロワー数など）を、認証エラーで取得できない状態が、${days}日続いています（${since} から）。`,
+        '',
+        'アクセストークンの期限は残っていますが、パスワードの変更や、アプリの権限の取り消しなどで、トークンが無効になった可能性があります。',
+        `トークンを再発行して、Supabase の app_settings の ${key} を更新してください（手順は INSTAGRAM_SETUP.md）。`,
+        '',
+        '数字が取れていない間も、公開（投稿）は、できる場合があります。復旧すると、このメールの状態は自動で消えます。',
+        '同じ媒体のメールは、7日あけるまで、もう送りません。',
+      ].join('\n'),
+    },
+    opts
+  );
+}
+
 /** 管理画面のURL（メールに載せる）。公開サイトのURL（SITE_URL）に /admin-sns を付ける。 */
 function adminUrl() {
   return `${(process.env.SITE_URL || 'https://syudoku.com').replace(/\/$/, '')}/admin-sns`;
@@ -174,4 +198,4 @@ function notifyGenerateFailure({ bookTitle, postId, origin, error }, opts) {
   );
 }
 
-module.exports = { sendNotification, notifyTokenRefreshFailure, notifyPublishFailure, notifyPublishedUnknown, notifyForceRepublish, notifyDraftReady, notifyGenerateFailure, adminUrl };
+module.exports = { sendNotification, notifyInsightsAuthError, notifyTokenRefreshFailure, notifyPublishFailure, notifyPublishedUnknown, notifyForceRepublish, notifyDraftReady, notifyGenerateFailure, adminUrl };

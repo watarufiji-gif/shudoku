@@ -18,6 +18,7 @@ const INTERNAL_FUNCTIONS = {
   generate: 'sns-generate-background',
   render: 'sns-render-background',
   publish: 'sns-publish-background',
+  insights: 'sns-insights-sync-background',
 };
 
 /**

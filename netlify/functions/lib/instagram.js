@@ -14,6 +14,7 @@
  */
 
 const { isDryRun, dryRunId, isDryRunId, dryRunLog } = require('./dry-run');
+const { fetchWithFallback } = require('./insights-api');
 
 const GRAPH_VERSION = 'v23.0';
 const GRAPH_HOST = process.env.IG_GRAPH_HOST || 'graph.instagram.com';
@@ -41,7 +42,9 @@ async function graphFetch(endpoint, { method = 'GET', params = {} } = {}) {
   const res = await fetch(url.toString(), { method });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new InstagramApiError(json?.error?.message || `Instagram API error (HTTP ${res.status})`, json);
+    const err = new InstagramApiError(json?.error?.message || `Instagram API error (HTTP ${res.status})`, json);
+    err.status = res.status;
+    throw err;
   }
   return json;
 }
@@ -126,6 +129,36 @@ async function getContainerStatus({ containerId, accessToken }) {
   return json.status_code || 'UNKNOWN';
 }
 
+/**
+ * 投稿ごとのインサイト（累計）。まとめて取り、失敗したら1指標ずつ取り直す（非対応の指標が混ざると全体が失敗するため）。
+ * dryrun_ のIDには、呼ばない（空の結果を返す）。認証エラーは、そのまま投げる。
+ * 戻り値: { values, links, errors, responses }
+ */
+async function getMediaInsights({ mediaId, accessToken, metrics, sleep }) {
+  if (isDryRunId(mediaId)) return { values: {}, links: {}, errors: {}, responses: [] };
+  return fetchWithFallback({
+    metrics,
+    sleep,
+    request: (list) => graphFetch(`/${mediaId}/insights`, { params: { metric: list.join(','), access_token: accessToken } }),
+  });
+}
+
+/** アカウントの基本情報（フォロワー数・投稿数）。 */
+async function getAccountInfo({ igUserId, accessToken }) {
+  return graphFetch(`/${igUserId}`, { params: { fields: 'followers_count,media_count', access_token: accessToken } });
+}
+
+/** アカウント単位のインサイト（since〜until の合計。period=day、metric_type=total_value）。since/until は Unix 秒。 */
+async function getAccountInsights({ igUserId, accessToken, metrics, since, until, sleep }) {
+  return fetchWithFallback({
+    metrics,
+    sleep,
+    request: (list) => graphFetch(`/${igUserId}/insights`, {
+      params: { metric: list.join(','), period: 'day', metric_type: 'total_value', since, until, access_token: accessToken },
+    }),
+  });
+}
+
 /** カルーセルコンテナを公開する。公開されたメディアIDを返す。 */
 async function publishContainer({ igUserId, accessToken, creationId }) {
   const json = await post(`/${igUserId}/media_publish`, {
@@ -196,6 +229,9 @@ module.exports = {
   createCarouselContainer,
   waitForContainer,
   getContainerStatus,
+  getMediaInsights,
+  getAccountInfo,
+  getAccountInsights,
   publishContainer,
   getPermalink,
   publishCarousel,

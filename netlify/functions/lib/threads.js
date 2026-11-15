@@ -13,6 +13,7 @@
  */
 
 const { isDryRun, dryRunId, isDryRunId, dryRunLog } = require('./dry-run');
+const { fetchWithFallback } = require('./insights-api');
 
 const GRAPH_HOST = process.env.THREADS_GRAPH_HOST || 'graph.threads.com';
 const GRAPH_BASE = `https://${GRAPH_HOST}/v1.0`;
@@ -41,7 +42,9 @@ async function graphFetch(endpoint, { method = 'GET', params = {}, base = GRAPH_
   const res = await fetch(url.toString(), { method });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ThreadsApiError(json?.error?.message || `Threads API error (HTTP ${res.status})`, json);
+    const err = new ThreadsApiError(json?.error?.message || `Threads API error (HTTP ${res.status})`, json);
+    err.status = res.status;
+    throw err;
   }
   return json;
 }
@@ -139,6 +142,33 @@ async function getContainerStatus({ containerId, accessToken }) {
   return json.status || 'UNKNOWN';
 }
 
+/**
+ * 投稿ごとのインサイト（累計）。まとめて取り、失敗したら1指標ずつ取り直す。dryrun_ のIDには、呼ばない。
+ * 戻り値: { values, links, errors, responses }
+ */
+async function getMediaInsights({ mediaId, accessToken, metrics, sleep }) {
+  if (isDryRunId(mediaId)) return { values: {}, links: {}, errors: {}, responses: [] };
+  return fetchWithFallback({
+    metrics,
+    sleep,
+    request: (list) => graphFetch(`/${mediaId}/insights`, { params: { metric: list.join(','), access_token: accessToken } }),
+  });
+}
+
+/**
+ * アカウント単位のインサイト（threads_insights）。since〜until（Unix 秒）の値。
+ * clicks は、リンクごとの値（link_total_values）で返る。followers_count は、期間を指定しない。
+ */
+async function getAccountInsights({ userId, accessToken, metrics, since, until, sleep }) {
+  return fetchWithFallback({
+    metrics,
+    sleep,
+    request: (list) => graphFetch(`/${userId}/threads_insights`, {
+      params: { metric: list.join(','), since, until, access_token: accessToken },
+    }),
+  });
+}
+
 async function publishContainer({ userId, accessToken, creationId }) {
   const json = await post(`/${userId}/threads_publish`, {
     creation_id: creationId,
@@ -207,6 +237,8 @@ module.exports = {
   createCarouselContainer,
   waitForContainer,
   getContainerStatus,
+  getMediaInsights,
+  getAccountInsights,
   publishContainer,
   getPermalink,
   publishCarousel,

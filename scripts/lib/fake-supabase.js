@@ -13,7 +13,7 @@
  */
 
 function fakeSupabase(initial = {}) {
-  const db = { sns_posts: [], sns_publications: [], app_settings: [], _failUpdate: null, ...initial };
+  const db = { sns_posts: [], sns_publications: [], app_settings: [], sns_insights: [], sns_account_daily: [], _failUpdate: null, ...initial };
   const files = new Map(); // `${bucket}/${path}` → Buffer
   let seq = 0;
 
@@ -74,7 +74,8 @@ function fakeSupabase(initial = {}) {
       }
       if (st.op === 'upsert') {
         const key = st.opts && st.opts.onConflict;
-        const hit = key ? db[table].find((r) => r[key] === st.row[key]) : null;
+        const keys = key ? key.split(',').map((k) => k.trim()) : null; // 複数の列（例: publication_id,captured_on）にも対応
+        const hit = keys ? db[table].find((r) => keys.every((k) => r[k] === st.row[k])) : null;
         if (hit) Object.assign(hit, st.row); else db[table].push({ ...st.row });
         return { data: null, error: null };
       }
