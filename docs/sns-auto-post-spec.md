@@ -383,8 +383,42 @@ v1.1 の表と本文より優先する。
 | 27 | DB適用 | 2026-11-13 に `sns_unify` として適用済み（`sns_posts` 18列（`is_test` を含む）・`sns_publications`・`sns_insights`・`sns_account_daily`・`subscribers.source_detail`。RLS 有効・ポリシーなし） |
 | 28 | Threads のベースURL | `graph.threads.com`（公式ドキュメントに合わせる）を既定にする（`THREADS_GRAPH_HOST` で切り替え可）。**トークン投入後の接続テスト**（`getMe` を `.com` と `.net` の両方で実行）で確定し、通った方を既定にする。それまでは現状のまま |
 | 29 | 生成の禁止語・hook の検証・再生成 | **禁止語の一覧**は `netlify/functions/lib/sns-validate.js` の先頭の定数 `FORBIDDEN_WORDS` にまとめる（下記）。判定するときは、**本の題名・著者名・microCMS の引用（quote）に含まれる語は除外**する（題名に「教養」が入っている本でも、題名を書いただけで弾かれない）。「ベストセラー」は弾かず LLM に任せる。**hook（1枚目の見出し）は LLM が作る**。検証は、30字以内／禁止語なし／本の題名をそのまま繰り返しただけになっていない。`book_title` / `book_slug` / `issue_label` は microCMS と `week-utils` から機械的に決める。`threads_text` の末尾のリンク（`https://syudoku.com/?utm_source=threads`）は機械的に付ける。検証に失敗したら、**1回だけ**、引っかかった理由を具体的に渡して再生成する |
+| 30 | Phase 4（承認・予約・自動実行）の決定 | 下の「#30 の内容」のとおり。予約時刻の初期値・止まった公開の救済の分岐・確認の文言・通知の回数・画像の保存先を決めた |
 
 #### 禁止語の一覧（#29。正本は `sns-validate.js` の `FORBIDDEN_WORDS`）
 - 煽り：「絶対」「必ず読むべき」「読まないと損」「今すぐ」「限定」「人生が変わる」「衝撃」「ヤバい」「神本」「マスト」
 - 社会的証明：「好評」「話題」「大人気」「売れてる」「絶賛」「殺到」
 - 身構えさせる語：「書評」「教養」「要約」
+
+#### #30 の内容（Phase 4：承認・予約・自動実行）
+**予約時刻の初期値**（JST。画面で変更できる前提）
+- 12:00 より前 → 当日 12:00
+- 12:00〜21:00 → 次の15分の枠（例：14:07 → 14:15。14:15:00 ちょうどなら 14:30）
+- 21:00 以降 → 翌日 12:00（夜遅くの投稿は見られにくいため）
+- `scheduled_at` は、`+09:00` などのオフセットつきの ISO で受け取る。オフセットが無いものは拒否する。**過去の時刻は `publish_now` 以外では拒否**する
+
+**承認・修正のルール**
+- 承認済みの下書きを直したら、`draft` に戻し、`scheduled` の公開だけを取り消す（`published` はそのまま）。公開が1つでも `publishing` のときは、`update_draft` そのものを 409 で拒否する
+- 禁止語は、保存時は警告、**承認時に必ず検証**する。画像に収まらなかったスライドは、`accept_render_warnings: true` が無ければ承認を拒否する
+- 承認していない下書きは、予約も今すぐ投稿も、サーバー側で必ず拒否する（`sns-admin` → `sns-publish-due`（承認済みのものだけ起動）→ `publishOne` の3段）
+- 画像の保存先は、作り直しのたびにバージョンの階層を分ける。古い階層を消すのは、その下書きに `scheduled` / `publishing` の公開が無いときだけ
+
+**止まったままの `publishing` の救済**（20分以上たったものを、再投稿せずに分ける）
+| 状態 | 動き |
+|---|---|
+| `external_id` あり | 公開は済んでいる。`failed` にして、リンクの取得だけをやり直す（自動の再試行） |
+| `container_id` も `external_id` も無い | 公開の前に止まった。`failed`（`attempts` はそのまま）にして、自動の再試行 |
+| `container_id` あり・`external_id` 無し | **コンテナの状態を API で読む**（Instagram は `status_code`、Threads は `status`。dryrun_ のIDは読まず FINISHED 扱い） |
+| 　FINISHED（未公開） | 同じ `container_id` で、自動の再試行（`attempts` はそのまま） |
+| 　PUBLISHED（公開された） | 再投稿しない。`attempts` を上限（3）にして、「公開済み。resolve_as_published で閉じてください」と記録し、メールで知らせる |
+| 　ERROR / EXPIRED | `container_id` を消して、自動の再試行 |
+| 　IN_PROGRESS | まだ処理中。何もしない（次の実行で、もう一度見る） |
+| 　読めない（通信エラー・トークン） | 手動に回す：`attempts` を上限にして「公開済みの可能性あり。手動で確認」と記録し、メールで知らせる |
+
+**「公開済みの可能性あり」（`failed`・`attempts` が上限）の解決**（確認の文言を、リクエストに完全一致で入れさせる）
+- `force_republish`（再実行）：`confirm_text` = 「**公開されていないことを、InstagramまたはThreadsで確認しました**」。`platform` が行と一致し、`external_id` が無く、承認済みの下書きであること。`force` は、内部呼び出しだけで公開の本体に渡る（管理者が `sns-publish-background` に直接 `force` を指定しても通らない）
+- `resolve_as_published`（再投稿せずに閉じる）：`confirm_text` = 「**公開されていることを確認しました**」。`permalink` は、`https` の `instagram.com`（Instagram）か `threads.com` / `threads.net`（Threads）のものだけ受け付ける
+- `unapprove`（承認の取り消し）も入れる（公開中があれば拒否）
+
+**通知の回数**（失敗メール）
+- 1回目の失敗（「再試行します」）・最後の失敗（「再試行しません」）・「公開済みの可能性あり」のときだけ。2回目は送らない。人が `force_republish` で再実行したときは、毎回送る（記録）

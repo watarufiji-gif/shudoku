@@ -127,6 +127,18 @@ async function waitForContainer({
   }
 }
 
+/**
+ * コンテナの状態を、1回だけ読む（待たない）。値は IN_PROGRESS / FINISHED / ERROR / EXPIRED / PUBLISHED。
+ * 止まったままの公開を、再投稿せずに救済できるか調べるために使う。dryrun_ のIDは読まず、FINISHED とみなす。
+ */
+async function getContainerStatus({ containerId, accessToken }) {
+  if (isDryRunId(containerId)) return 'FINISHED';
+  const json = await graphFetch(`/${containerId}`, {
+    params: { fields: 'status,error_message', access_token: accessToken },
+  });
+  return json.status || 'UNKNOWN';
+}
+
 async function publishContainer({ userId, accessToken, creationId }) {
   const json = await post(`/${userId}/threads_publish`, {
     creation_id: creationId,
@@ -194,6 +206,7 @@ module.exports = {
   createItemContainer,
   createCarouselContainer,
   waitForContainer,
+  getContainerStatus,
   publishContainer,
   getPermalink,
   publishCarousel,

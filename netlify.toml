@@ -17,6 +17,10 @@
 [functions."sns-draft-weekly"]
   schedule = "5 1 * * 6"
 
+# 15分ごとに、期限の来た予約の公開を起動し、止まったままの公開を救済する（承認していない下書きは起動しない）
+[functions."sns-publish-due"]
+  schedule = "*/15 * * * *"
+
 [build.environment]
   NODE_VERSION = "22"
   # playwright は devDependencies だが、Netlifyが常にNODE_ENV=productionで

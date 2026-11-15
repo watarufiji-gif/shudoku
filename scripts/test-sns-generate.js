@@ -47,42 +47,7 @@ async function quiet(f) {
   try { return { value: await f(), logs }; } finally { [console.log, console.warn, console.error] = o; }
 }
 
-// ── 見本のデータ ────────────────────────────────────────────────────────────
-const BOOK = {
-  id: 'b1',
-  title: 'チョコレートの世界史 近代ヨーロッパが磨き上げた褐色の宝石',
-  author: '武田尚子',
-  publisher: '中央公論新社',
-  category: 'ノンフィクション・人生論',
-  quote: 'チョコレートのとろける甘さには、国ごとに異なる近代化の過程が溶け込んでいる。',
-  description: 'バレンタインに、ひと息つきたい午後に、私たちが何気なく口にするチョコレート。その一粒の甘さの向こうに、数百年の世界史が溶け込んでいる。',
-  conclusion: '身近なモノの見方が変わる。',
-  greeting: '',
-  slug: 'chocolate-no-sekaishi',
-  url: 'https://syudoku.com/chocolate-no-sekaishi.html',
-  publishedAt: '2026-10-31T00:00:00.000Z',
-  issueLabel: '第44週',
-};
-
-const TAGS = ['読書', '週読', '本', '世界史', 'チョコレート', 'ノンフィクション', '歴史', '食文化', '読書記録', '読書好き', '本好きと繋がりたい', '今日の一冊', '本のある暮らし', '新書', '中公新書', '教養なし', '大人の学び', '知的好奇心', '近代史', '貿易の歴史', '砂糖', 'ココア', '社会人の読書', '週末の読書', '静かな朝'];
-
-function makePlan(over = {}) {
-  const slides = Array.from({ length: 10 }, (_, i) => ({
-    index: i + 1,
-    role: i === 0 ? 'hook' : i === 9 ? 'cta' : 'point',
-    headline: i === 0 ? '一粒の甘さに、世界が溶けている。' : i === 9 ? '週に一冊。静かな朝に届きます。' : `ポイント${i}。一粒のチョコから見える歴史。`,
-    subtext: i % 3 === 0 ? '補足の一文です。' : '',
-  }));
-  return {
-    hook: '一粒の甘さに、世界が溶けている。',
-    slides,
-    caption: '一粒のチョコレートの向こうに、数百年の世界史がある。週に一冊、静かな朝に本を紹介する「週読」。今週の一冊は、身近なモノを歴史でたどる新書です。プロフィールのリンクから無料で届きます。',
-    hashtags: TAGS.slice(),
-    threads_text: '甘いものを食べる午後に、ふと思う。この一粒は、どこから来たのか。カカオは神々の飲み物だった。砂糖と出会い、工場で固まり、世界に広がった。身近なものほど、来歴を知らない。今週の一冊は、そんな問いをくれる新書です。',
-    threads_topic_tag: '読書',
-    ...over,
-  };
-}
+const { BOOK, TAGS, makePlan } = require('./lib/sns-fixtures');
 
 function fakeClient(responders) {
   const calls = [];
@@ -336,7 +301,7 @@ test('ジョブ: 成功（毎週の自動・DRY RUN）— 10枚の画像が dryr
   const row = sb._db.sns_posts[0];
   assert(r.ok, JSON.stringify(r));
   assert(row.gen_status === 'ready' && row.gen_error === null && row.status === 'draft', `gen_status=${row.gen_status} status=${row.status}`);
-  assert(row.image_urls.length === 10 && row.image_urls.every((u, i) => u.includes(`/dryrun/post-1/slide_${String(i + 1).padStart(2, '0')}.jpg`)), JSON.stringify(row.image_urls.slice(0, 2)));
+  assert(row.image_urls.length === 10 && row.image_urls.every((u, i) => new RegExp(`/dryrun/post-1/\\d+/slide_${String(i + 1).padStart(2, '0')}\\.jpg$`).test(u)), JSON.stringify(row.image_urls.slice(0, 2)));
   assert(sb._files.size === 10 && [...sb._files.keys()].every((k) => k.includes('/dryrun/post-1/')) && [...sb._files.values()].every((b) => b.length > 1000), 'Storage の保存');
   assert(row.hook === '一粒の甘さに、世界が溶けている。' && row.threads_text.endsWith('utm_source=threads') && row.threads_topic_tag === '読書' && row.hashtags.length === 25 && row.slides.length === 10, '内容の保存');
   assert(row.book_title === BOOK.title && row.issue_label === '第44週' && row.book_slug === BOOK.slug, '本の情報（機械的に決めたもの）');

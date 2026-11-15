@@ -101,11 +101,11 @@ function normalizeHashtagList(list) {
  */
 function validatePlan(plan, book) {
   const errors = [];
-  const add = (field, message) => errors.push({ field, message });
+  const add = (field, message, kind) => errors.push(kind ? { field, message, kind } : { field, message });
   const p = plan || {};
   const forbidden = (field, text) => {
     const hits = findForbidden(text, book);
-    if (hits.length) add(field, `${field} に使えない語があります：${hits.map((h) => `「${h.word}」（${h.category}）`).join('、')}。別の言い方にしてください。`);
+    if (hits.length) add(field, `${field} に使えない語があります：${hits.map((h) => `「${h.word}」（${h.category}）`).join('、')}。別の言い方にしてください。`, 'forbidden');
   };
 
   // ── スライド ──
@@ -178,8 +178,22 @@ function validatePlan(plan, book) {
   };
 }
 
+/**
+ * 人が直したときの保存用の検証。構造・長さの違反は errors（保存しない）、禁止語は warnings（保存はできる）。
+ * 禁止語は、承認のときに validatePlan で必ず止める。
+ */
+function validateForSave(plan, book) {
+  const r = validatePlan(plan, book);
+  return {
+    errors: r.errors.filter((e) => e.kind !== 'forbidden'),
+    warnings: r.errors.filter((e) => e.kind === 'forbidden'),
+    value: r.value,
+  };
+}
+
 module.exports = {
   FORBIDDEN_WORDS,
+  validateForSave,
   THREADS_LINK,
   THREADS_MAX,
   THREADS_BODY_MAX,

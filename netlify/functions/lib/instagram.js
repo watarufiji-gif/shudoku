@@ -114,6 +114,18 @@ async function waitForContainer({
   }
 }
 
+/**
+ * コンテナの状態を、1回だけ読む（待たない）。値は IN_PROGRESS / FINISHED / ERROR / EXPIRED / PUBLISHED。
+ * 止まったままの公開を、再投稿せずに救済できるか調べるために使う。dryrun_ のIDは読まず、FINISHED とみなす。
+ */
+async function getContainerStatus({ containerId, accessToken }) {
+  if (isDryRunId(containerId)) return 'FINISHED';
+  const json = await graphFetch(`/${containerId}`, {
+    params: { fields: 'status_code', access_token: accessToken },
+  });
+  return json.status_code || 'UNKNOWN';
+}
+
 /** カルーセルコンテナを公開する。公開されたメディアIDを返す。 */
 async function publishContainer({ igUserId, accessToken, creationId }) {
   const json = await post(`/${igUserId}/media_publish`, {
@@ -183,6 +195,7 @@ module.exports = {
   createItemContainer,
   createCarouselContainer,
   waitForContainer,
+  getContainerStatus,
   publishContainer,
   getPermalink,
   publishCarousel,

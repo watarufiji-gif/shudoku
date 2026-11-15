@@ -104,13 +104,21 @@ async function publishOne({ supabase, publicationId, deps = {}, force = false })
     const message = safeMessage(err);
     const { error: saveFailErr } = await update({ status: 'failed', error_message: message, ...(extraPatch || {}) });
     if (saveFailErr) console.error(`[publish] 失敗の保存に失敗しました（公開ID ${publicationId}）: ${saveFailErr.message}`);
-    await d.notify.notifyPublishFailure({
-      platform: claimed.platform,
-      publicationId,
-      postId: claimed.post_id,
-      attempts: claimed.attempts,
-      error: message,
-    });
+    // メールは、1回目の失敗・最後の失敗（再試行しない）・「公開済みの可能性あり」・人が再実行したときだけ
+    const attempts = (extraPatch && extraPatch.attempts) || claimed.attempts;
+    const possiblyPublished = err instanceof PublishedButUnsavedError;
+    const willRetry = !possiblyPublished && attempts < MAX_ATTEMPTS;
+    if (possiblyPublished || force || attempts === 1 || !willRetry) {
+      await d.notify.notifyPublishFailure({
+        platform: claimed.platform,
+        publicationId,
+        postId: claimed.post_id,
+        attempts,
+        error: message,
+        willRetry,
+        possiblyPublished,
+      });
+    }
     return { ok: false, error: message };
   };
 

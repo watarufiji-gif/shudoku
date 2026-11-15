@@ -38,12 +38,21 @@ async function sendNotification({ subject, text }, { sender = defaultSender } = 
   }
 }
 
-/** 公開の失敗を通知する。 */
-function notifyPublishFailure({ platform, publicationId, postId, attempts, error }, opts) {
+/**
+ * 公開の失敗を通知する。
+ *   willRetry … true のとき「自動で再試行します」、false のとき「再試行しません」と書く
+ *   possiblyPublished … true のとき「公開済みの可能性あり。手動で確認」と書く
+ */
+function notifyPublishFailure({ platform, publicationId, postId, attempts, error, willRetry, possiblyPublished }, opts) {
   const label = platform === 'threads' ? 'Threads' : 'Instagram';
+  const next = possiblyPublished
+    ? '公開済みの可能性があります。InstagramまたはThreadsで、実際に公開されているかを確認してください。自動では再試行しません。'
+    : willRetry
+      ? '15分ごとに、自動で再試行します（最大3回）。'
+      : '自動の再試行は終わりました（再試行しません）。管理画面で確認してください。';
   return sendNotification(
     {
-      subject: `【週読】${label}への投稿に失敗しました`,
+      subject: `【週読】${label}への投稿に失敗しました${possiblyPublished ? '（公開済みの可能性あり）' : willRetry ? '（再試行します）' : '（再試行しません）'}`,
       text: [
         `${label}への投稿に失敗しました。`,
         '',
@@ -52,8 +61,44 @@ function notifyPublishFailure({ platform, publicationId, postId, attempts, error
         `公開ID: ${publicationId}`,
         `下書きID: ${postId}`,
         '',
-        '管理画面で状態を確認してください。',
+        next,
       ].join('\n'),
+    },
+    opts
+  );
+}
+
+/** 止まったままの公開が、実際には公開済みだった（または、確認できない）ことを通知する。 */
+function notifyPublishedUnknown({ platform, publicationId, postId, state, detail }, opts) {
+  const label = platform === 'threads' ? 'Threads' : 'Instagram';
+  return sendNotification(
+    {
+      subject: `【週読】${label}の公開を確認してください（${state === 'PUBLISHED' ? '公開済み' : '公開済みの可能性あり'}）`,
+      text: [
+        state === 'PUBLISHED'
+          ? `${label}の公開の途中で処理が止まりましたが、コンテナを確認したところ、すでに公開されていました。再投稿はしていません。`
+          : `${label}の公開の途中で処理が止まり、公開されたかどうかを確認できませんでした。再投稿はしていません。`,
+        detail ? `詳細: ${detail}` : null,
+        '',
+        state === 'PUBLISHED'
+          ? '管理画面で「公開済みとして閉じる」（resolve_as_published）を実行してください。投稿のURLが必要です。'
+          : 'InstagramまたはThreadsで、実際に公開されているかを確認し、管理画面で「公開済みとして閉じる」か「再実行」を選んでください。',
+        '',
+        `公開ID: ${publicationId}`,
+        `下書きID: ${postId}`,
+      ].filter((l) => l !== null).join('\n'),
+    },
+    opts
+  );
+}
+
+/** 「公開済みの可能性あり」の公開を、人が確認したうえで再実行したことを通知する（記録用）。 */
+function notifyForceRepublish({ platform, publicationId, postId }, opts) {
+  const label = platform === 'threads' ? 'Threads' : 'Instagram';
+  return sendNotification(
+    {
+      subject: `【週読】${label}の「公開済みの可能性あり」の公開を、手動で再実行しました`,
+      text: [`管理画面から、確認のうえで再実行しました（${label}）。`, '', `公開ID: ${publicationId}`, `下書きID: ${postId}`].join('\n'),
     },
     opts
   );
@@ -103,4 +148,4 @@ function notifyGenerateFailure({ bookTitle, postId, origin, error }, opts) {
   );
 }
 
-module.exports = { sendNotification, notifyPublishFailure, notifyDraftReady, notifyGenerateFailure, adminUrl };
+module.exports = { sendNotification, notifyPublishFailure, notifyPublishedUnknown, notifyForceRepublish, notifyDraftReady, notifyGenerateFailure, adminUrl };

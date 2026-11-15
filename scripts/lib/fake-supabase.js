@@ -28,6 +28,10 @@ function fakeSupabase(initial = {}) {
       eq(k, v) { st.filters.push((r) => r[k] === v); return api; },
       neq(k, v) { st.filters.push((r) => r[k] !== v); return api; },
       in(k, vs) { st.filters.push((r) => vs.includes(r[k])); return api; },
+      lt(k, v) { st.filters.push((r) => r[k] != null && r[k] < v); return api; },
+      lte(k, v) { st.filters.push((r) => r[k] != null && r[k] <= v); return api; },
+      gt(k, v) { st.filters.push((r) => r[k] != null && r[k] > v); return api; },
+      gte(k, v) { st.filters.push((r) => r[k] != null && r[k] >= v); return api; },
       is(k, v) { st.filters.push((r) => (v === null ? r[k] == null : r[k] === v)); return api; },
       order(k, o) { st.orderBy = { k, asc: !(o && o.ascending === false) }; return api; },
       limit(n) { st.limit = n; return api; },
@@ -53,7 +57,12 @@ function fakeSupabase(initial = {}) {
       const out = (list) => ({ data: st.single ? list[0] || null : list, error: null });
 
       if (st.op === 'insert') {
-        const defaults = table === 'sns_posts'
+        if (table === 'sns_publications' && db[table].some((r) => r.post_id === st.row.post_id && r.platform === st.row.platform)) {
+          return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "sns_publications_post_id_platform_key"' } };
+        }
+        const defaults = table === 'sns_publications'
+          ? { status: 'scheduled', attempts: 0, container_id: null, external_id: null, permalink: null, error_message: null, published_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+          : table === 'sns_posts'
           ? { status: 'draft', gen_status: 'ready', origin: 'manual', is_test: false, render_warnings: [], hashtags: [], image_urls: [], created_at: new Date(Date.now() + seq).toISOString() }
           : {};
         const row = { id: `${table}-${++seq}`, ...defaults, ...st.row };
