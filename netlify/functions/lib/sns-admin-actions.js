@@ -5,6 +5,8 @@
  *
  *   update_draft / approve / unapprove / schedule / publish_now / cancel_schedule
  *   force_republish / resolve_as_published（「公開済みの可能性あり」を、人が確認して解決する）
+ * 画面が表示のために読む action（読み取りだけ。lib/sns-admin-read.js）:
+ *   list_drafts / poll_status / list_publications / settings_status / connection_test
  *
  * 承認していない下書きは、予約も今すぐ投稿もできない（ここで必ず拒否する。最後は publishOne も確かめる）。
  * 結果は { status, body }。ルール違反は HttpError（400 入力の不備 / 404 / 409 状態が合わない / 503 起動できない）。
@@ -16,6 +18,9 @@ const { isDryRun } = require('./dry-run');
 const books = require('./books');
 const notify = require('./notify');
 const internal = require('./internal');
+const adminRead = require('./sns-admin-read');
+const instagramClient = require('./instagram');
+const threadsClient = require('./threads');
 
 // 確認のための文言（リクエストに、完全一致で入れさせる）
 const CONFIRM_FORCE = '公開されていないことを、InstagramまたはThreadsで確認しました';
@@ -409,9 +414,21 @@ async function upsertScheduled({ supabase, now, postId, platform, scheduledAt })
 
 /** action を実行する。deps と now は、テストで差し替える。 */
 async function runAction(supabase, action, body, { now = new Date(), deps = {} } = {}) {
+  const d = { books, notify, callInternal: internal.callInternal, instagram: instagramClient, threads: threadsClient, ...deps };
+  const read = adminRead.readActions[action];
+  if (read) {
+    const ctx = {
+      supabase,
+      body: body || {},
+      now,
+      deps: { ...d, bookFor: (post) => bookFor(post, d), contentOf },
+      http: (status, message) => new HttpError(status, message),
+    };
+    const result = await read(ctx);
+    return { status: result.status, body: { ok: true, ...result.body } };
+  }
   const fn = actions[action];
-  if (!fn) throw bad(`不明な action です: ${action}（${Object.keys(actions).join(' / ')}）`);
-  const d = { books, notify, callInternal: internal.callInternal, ...deps };
+  if (!fn) throw bad(`不明な action です: ${action}（${[...Object.keys(actions), ...adminRead.READ_ACTIONS].join(' / ')}）`);
   return fn({ supabase, now, deps: d }, body || {});
 }
 
@@ -420,6 +437,7 @@ module.exports = {
   CONFIRM_FORCE,
   CONFIRM_RESOLVE,
   ACTIONS: Object.keys(actions),
+  READ_ACTIONS: adminRead.READ_ACTIONS,
   defaultScheduledAt,
   toJstIso,
   parseScheduledAt,

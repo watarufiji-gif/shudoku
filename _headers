@@ -1,6 +1,18 @@
 /admin.html
   X-Robots-Tag: noindex, nofollow
 
+/admin-sns
+  X-Robots-Tag: noindex, nofollow
+
+/admin-sns.html
+  X-Robots-Tag: noindex, nofollow
+
+/admin-instagram
+  X-Robots-Tag: noindex, nofollow
+
+/admin-instagram.html
+  X-Robots-Tag: noindex, nofollow
+
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff

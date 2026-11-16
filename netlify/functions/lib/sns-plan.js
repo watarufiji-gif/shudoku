@@ -3,7 +3,7 @@
 /**
  * SNS投稿（Instagram カルーセル10枚＋キャプション＋Threads 本文）の企画を、Claude で作る。
  *
- * 旧 lib/content-pipeline.js（旧 instagram-generate が使う）には触らず、新しく作った。違い：
+ * 旧 lib/content-pipeline.js（旧 instagram-generate が使っていた。いまは本文の取得 fetchSource だけを使う）には触らず、新しく作った。違い：
  *   ・ペルソナは「週読の編集者」（旧は「敏腕SNSマーケター件コピーライター」。誤字も解消）
  *   ・声・想定読者・禁止語（lib/sns-validate.js の FORBIDDEN_WORDS）をプロンプトに入れる
  *   ・出力は構造化出力（output_config.format の json_schema）。Claude Sonnet 5.5 は強制ツール呼び出し

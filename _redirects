@@ -2,3 +2,7 @@
 /login.html     /               302
 /my-library     /               302
 /my-library.html /              302
+
+# 旧 Instagram 投稿画面は /admin-sns に統合した（Phase 7）
+/admin-instagram       /admin-sns  301
+/admin-instagram.html  /admin-sns  301

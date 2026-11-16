@@ -245,17 +245,15 @@ test('本物のクライアント: Instagram は ig_refresh_token、Threads は 
   assert(seen[1].host === 'graph.threads.com' && seen[1].path === '/refresh_access_token' && seen[1].grant === 'th_refresh_token' && seen[1].token === TH_TOKEN, JSON.stringify(seen[1]));
 });
 
-test('sns-token-refresh（入口）と netlify.toml: 毎週月曜 04:10 JST（UTC 10 19 * * 0）。旧 instagram-token-refresh は変更なし', async () => {
+test('sns-token-refresh（入口）と netlify.toml: 毎週月曜 04:10 JST（UTC 10 19 * * 0）。旧 instagram-token-refresh は削除済み（Phase 7）', async () => {
   const toml = fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8');
   assert(/\[functions\."sns-token-refresh"\]\s*\n\s*schedule = "10 19 \* \* 0"/.test(toml), 'スケジュール');
-  assert(/\[functions\."instagram-token-refresh"\]\s*\n\s*schedule = "0 3 1 \* \*"/.test(toml), '旧関数のスケジュールが変わっています');
+  assert(!toml.includes('instagram-token-refresh'), '旧関数のスケジュールが残っています');
   // UTC 日曜 19:10 = JST 月曜 04:10
   const next = new Date('2026-11-22T19:10:00Z');
   assert(new Date(next.getTime() + 9 * 3600000).getUTCDay() === 1, '月曜ではありません');
-  // 旧関数のファイルは、このPhaseで変更していない
-  const { execFileSync } = require('child_process');
-  const changed = execFileSync('git', ['status', '--porcelain', '--', 'netlify/functions/instagram-token-refresh.js', 'netlify/functions/lib/instagram-api.js'], { cwd: ROOT }).toString().trim();
-  assert(changed === '', `旧ファイルが変更されています: ${changed}`);
+  // 旧関数のファイルは、Phase 7 で削除した
+  assert(!fs.existsSync(path.join(FN, 'instagram-token-refresh.js')) && !fs.existsSync(path.join(FN, 'lib', 'instagram-api.js')), '旧ファイルが残っています');
   // 入口：環境変数が足りないとき
   resetEnv({});
   const { handler } = require(path.join(FN, 'sns-token-refresh.js'));

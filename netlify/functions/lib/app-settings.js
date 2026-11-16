@@ -3,7 +3,7 @@
 /**
  * app_settings テーブル（key/value）の読み書き。
  * Instagramの長期アクセストークンは60日で失効するため、環境変数ではなくここに保存し、
- * instagram-token-refresh.js が月1回自動更新する。
+ * sns-token-refresh.js が毎週自動更新する。
  */
 
 async function getSetting(supabase, key) {

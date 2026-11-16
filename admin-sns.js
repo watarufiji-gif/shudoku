@@ -717,7 +717,7 @@
     if (!rows.length) {
       html += '<div class="empty">この期間に公開した投稿はありません。</div>';
     } else {
-      html += '<div class="tbl-head"><span>投稿日</span><span>本</span><span>号</span><span>媒体</span><span>状態</span><span>リンク</span><span>閲覧 / リーチ</span><span>いいね</span><span>保存</span><span>シェア</span><span>返信</span><span>クリック</span><span>プロフ遷移</span><span>保存率</span><span>プロフ遷移率</span></div>';
+      html += '<div class="tbl-head"><span>投稿日</span><span>本</span><span>号</span><span>媒体</span><span>状態</span><span>リンク</span><span>閲覧</span><span>リーチ</span><span>いいね</span><span>保存</span><span>シェア</span><span>返信</span><span>クリック</span><span>プロフ遷移</span><span>保存率</span><span>プロフ遷移率</span></div>';
       html += rows.map(rowHtml).join('');
     }
     el.innerHTML = html;
@@ -728,7 +728,6 @@
     const pv = r.previous || null;
     const statusBadge = isStuck(r) ? '<span class="badge stuck">公開済みの可能性あり</span>'
       : '<span class="badge ' + (r.status === 'published' ? 'published' : r.status === 'failed' ? 'failed' : r.status === 'scheduled' ? 'scheduled' : '') + '">' + esc({ published: '公開済み', scheduled: '予約済み', publishing: '公開中', failed: '失敗', canceled: '取り消し' }[r.status] || r.status) + '</span>';
-    const reachVal = r.platform === 'instagram' ? i.reach : null;
     return '<div class="row' + (r.is_test ? ' is-test' : '') + '"><div class="top">' +
       '<span>' + esc(fmtDate(r.published_at || r.scheduled_at)) + '</span>' +
       '<span class="bk">' + (r.is_test ? '<span class="badge test">テスト</span> ' : '') + '『' + esc(r.book_title || '') + '』</span>' +
@@ -737,7 +736,8 @@
       '<span>' + statusBadge + '</span>' +
       '<span>' + (r.permalink ? '<a href="' + esc(r.permalink) + '" target="_blank" rel="noopener">開く ↗</a>' : '—') + '</span></div>' +
       '<div class="nums">' +
-      '<div class="n" data-l="閲覧 / リーチ"><span class="v">' + num(i.views) + ' / ' + num(reachVal) + '</span>' + delta(i, pv, 'views') + '</div>' +
+      metric('閲覧', i, pv, 'views') +
+      (r.platform === 'instagram' ? metric('リーチ', i, pv, 'reach') : '<div class="n na" data-l="リーチ"><span class="v">—</span></div>') +
       metric('いいね', i, pv, 'likes') + metric('保存', i, pv, 'saves') + metric('シェア', i, pv, 'shares') + metric('返信', i, pv, 'replies') +
       metric('クリック', i, pv, 'clicks') + metric('プロフ遷移', i, pv, 'profile_visits') +
       '<div class="n" data-l="保存率"><span class="v">' + pct(ratio(i.saves, i.reach)) + '</span></div>' +

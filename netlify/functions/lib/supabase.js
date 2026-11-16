@@ -9,7 +9,7 @@
 const { createClient } = require('@supabase/supabase-js');
 const { requireEnv } = require('./env');
 
-// カルーセル画像を置く Storage バケット（既存の instagram-render と同じ名前・同じ上書き用の変数）
+// カルーセル画像を置く Storage バケット（旧 instagram-render と同じ名前・同じ上書き用の変数）
 const BUCKET = process.env.SUPABASE_INSTAGRAM_BUCKET || 'instagram-carousels';
 
 let cached = null; // { url, key, client }

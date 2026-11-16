@@ -154,8 +154,8 @@ test('全関数（netlify/functions/*.js）が require できる ＋ lib/ の全
     }
   }
   assert(failed.length === 0, failed.join(' / '));
-  // 旧関数が require し続ける lib/instagram-api.js は残っている（改名・削除していない）
-  assert(fs.existsSync(path.join(LIB, 'instagram-api.js')), 'lib/instagram-api.js がありません');
+  // 旧 lib/instagram-api.js は、旧関数と一緒に Phase 7 で削除した（新しい lib/instagram.js だけが残る）
+  assert(!fs.existsSync(path.join(LIB, 'instagram-api.js')), 'lib/instagram-api.js が残っています');
   assert(fs.existsSync(path.join(LIB, 'instagram.js')), 'lib/instagram.js がありません');
   return `${files.length} ファイル`;
 });

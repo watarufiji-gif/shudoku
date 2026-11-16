@@ -6,6 +6,7 @@
  *   POST /.netlify/functions/sns-admin   body: { action, ... }
  *     update_draft / approve / unapprove / schedule / publish_now / cancel_schedule /
  *     force_republish / resolve_as_published
+ *     （表示用の読み取り）list_drafts / poll_status / list_publications / settings_status / connection_test
  *
  * ルール（承認していない下書きは必ず拒否、確認の文言など）は lib/sns-admin-actions.js。
  * 結果は { ok: true, ... } か { error, ... }（400 入力の不備 / 404 / 409 状態が合わない / 503 起動できない）。

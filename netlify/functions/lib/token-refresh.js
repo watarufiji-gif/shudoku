@@ -2,7 +2,7 @@
 
 /**
  * Instagram と Threads の長期アクセストークンを更新する（60日有効。毎週月曜に実行し、期限を延ばし続ける）。
- * sns-token-refresh.js（Scheduled Function）から呼ぶ。旧 instagram-token-refresh.js は、Phase 7 で消すまで、触らない。
+ * sns-token-refresh.js（Scheduled Function）から呼ぶ。旧 instagram-token-refresh.js は、Phase 7 で消した。
  *
  * 方針:
  *   ・トークンが未設定 … 何もしない（ログだけ。メールしない）

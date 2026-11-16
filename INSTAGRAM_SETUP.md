@@ -1,3 +1,5 @@
+> **この文書は古くなっています（2026-11 の SNS 自動投稿の整備前の手順）。** 旧 `instagram-*` 関数・`admin-instagram.*`・`lib/instagram-api.js` は削除し、管理画面は `/admin-sns`、仕様は `docs/sns-auto-post-spec.md` に移りました。トークンの登録（`app_settings` の `ig_access_token` など）の考え方は、いまも同じです。
+
 # Instagram自動生成・投稿機能 — セットアップ手順
 
 週読サイト（Netlify + Supabase）に追加する、Instagramカルーセル投稿の自動生成・投稿機能です。

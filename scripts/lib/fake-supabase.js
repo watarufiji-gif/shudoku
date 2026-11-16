@@ -13,7 +13,7 @@
  */
 
 function fakeSupabase(initial = {}) {
-  const db = { sns_posts: [], sns_publications: [], app_settings: [], sns_insights: [], sns_account_daily: [], _failUpdate: null, ...initial };
+  const db = { sns_posts: [], sns_publications: [], app_settings: [], sns_insights: [], sns_account_daily: [], subscribers: [], _failUpdate: null, ...initial };
   const files = new Map(); // `${bucket}/${path}` → Buffer
   let seq = 0;
 

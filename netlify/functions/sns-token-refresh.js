@@ -2,7 +2,7 @@
 
 /**
  * 毎週月曜 04:10 JST（UTC 10 19 * * 0）に、Instagram と Threads の長期アクセストークンを更新する
- * （Scheduled Function。netlify.toml に登録）。旧 instagram-token-refresh.js（月1回）は、Phase 7 で消すまで、そのまま残す。
+ * （Scheduled Function。netlify.toml に登録）。旧 instagram-token-refresh.js（月1回）は、Phase 7 で消した。
  * 更新の方針（未設定は何もしない・24時間たっていないものはスキップ・失敗して期限が近ければメール・トークンの値は出さない）は
  * lib/token-refresh.js。
  */

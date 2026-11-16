@@ -2,8 +2,7 @@
 
 /**
  * Instagram API（Instagram Login 構成、graph.instagram.com）のクライアント。新規ファイル。
- * 旧 lib/instagram-api.js は、旧 instagram-* 関数が require し続けるため、そのまま残す
- * （Phase 7 で旧関数と一緒に消す。指示書 v1.2 #23・#24）。
+ * 旧 lib/instagram-api.js は、旧 instagram-* 関数と一緒に Phase 7 で消した（指示書 v1.2 #23・#24）。
  *
  * 旧版との違い:
  *   ・コンテナが FINISHED になるまで待ってから公開する（v1.1 #13）
