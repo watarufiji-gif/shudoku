@@ -187,8 +187,32 @@ async function browserTests() {
   }
 }
 
+/** 購読フォーム（newsletter-form）があるページは、すべて newsletter.js を、フォームより後で読み込んでいる。 */
+function staticFormTests() {
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+  const withForm = pages.filter((f) => /id="newsletter-form"/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  check('購読フォームのあるページが見つかる（index.html を含む）', withForm.length >= 10 && withForm.includes('index.html'), `${withForm.length} ページ`);
+  const missing = [];
+  const before = [];
+  const dup = [];
+  for (const f of withForm) {
+    const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const form = html.indexOf('id="newsletter-form"');
+    const script = html.search(/<script[^>]+src="\/?newsletter\.js(\?[^"]*)?"/);
+    if (script === -1) missing.push(f);
+    else if (script < form) before.push(f);
+    if ((html.match(/id="newsletter-form"/g) || []).length !== 1) dup.push(f);
+  }
+  check('フォームがあるのに newsletter.js を読み込んでいないページが無い', missing.length === 0, missing.join(', '));
+  check('newsletter.js は、フォームより後に読み込まれている', before.length === 0, before.join(', '));
+  check('フォームの id が、1ページに1つだけ', dup.length === 0, dup.join(', '));
+  const tpl = fs.readFileSync(path.join(ROOT, 'scripts', 'generate-pages.js'), 'utf8');
+  check('生成のテンプレート（generate-pages.js）の本のページにも、フォームと newsletter.js がある', /id="newsletter-form"/.test(tpl) && /src="\/newsletter\.js"/.test(tpl) && tpl.indexOf('id="newsletter-form"') < tpl.indexOf('src="/newsletter.js"'));
+}
+
 test_main();
 async function test_main() {
+  try { staticFormTests(); } catch (err) { check('フォームの読み込みの確認が途中で止まった', false, err.message); }
   try { await serverTests(); } catch (err) { check('サーバー側の確認が途中で止まった', false, `${err.message}\n${(err.stack || '').split('\n').slice(1, 3).join(' / ')}`); }
   try { await browserTests(); } catch (err) { check('画面側の確認が途中で止まった', false, `${err.message}\n${(err.stack || '').split('\n').slice(1, 3).join(' / ')}`); }
 

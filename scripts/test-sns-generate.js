@@ -113,6 +113,22 @@ test('検証: Threads 本文は、リンクの分を除いて459字まで（合�
   assertEq(Array.from('😀'.repeat(459)).length, 459, '絵文字も1文字');
 });
 
+test('Threads のリンク: https://syudoku.com/?utm_source=threads。459字は「500 − リンク − 区切り」から出ている（リンクを変えたら上限も変わる）', async () => {
+  const v = lib('sns-validate.js');
+  assert(v.THREADS_LINK === 'https://syudoku.com/?utm_source=threads', `リンク ${v.THREADS_LINK}`);
+  const u = new URL(v.THREADS_LINK);
+  assert(u.origin === 'https://syudoku.com' && u.searchParams.get('utm_source') === 'threads', 'utm_source=threads が付いていません');
+  const linkLen = Array.from(v.THREADS_LINK).length;
+  assertEq([linkLen, v.THREADS_MAX, v.THREADS_BODY_MAX], [39, 500, 500 - 39 - 2], 'リンク長・合計・本文の上限');
+  // 区切り（空行）を含めて、本文459字＋リンクがちょうど500字。1字増えたら 501 字になる
+  const full = v.validatePlan(makePlan({ threads_text: 'あ'.repeat(459) }), BOOK).value.threads_text;
+  assert(Array.from(full).length === 500 && full.endsWith(`\n\n${v.THREADS_LINK}`), `合計 ${Array.from(full).length}字`);
+  assert(Array.from(`${'あ'.repeat(460)}\n\n${v.THREADS_LINK}`).length === 501, '460字なら501字');
+  // 実際に公開に使う本文も、このリンクで終わる（生成の保存・管理画面の保存の両方）
+  const saved = v.validateForSave(makePlan({ threads_text: 'あ'.repeat(100) }), BOOK).value.threads_text;
+  assert(saved.endsWith(`\n\n${v.THREADS_LINK}`), '保存のときもリンクが付く');
+});
+
 test('検証: 禁止語（一覧の全部）は、どの項目にあっても落ちる（理由に語とカテゴリが入る）', async () => {
   const v = lib('sns-validate.js');
   let n = 0;
