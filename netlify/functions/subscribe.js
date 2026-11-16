@@ -11,18 +11,25 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 const SITE_URL = process.env.SITE_URL || 'https://syudoku.com';
 const FROM_ADDRESS = process.env.MAIL_FROM || '週読 <contact@syudoku.com>';
 
+// 流入経路の細かい値：英小文字と _ - だけ、32字以内（newsletter.js と同じ決まり）。合わないものは保存しない（登録は止めない）
+const SOURCE_DETAIL_PATTERN = /^[a-z_-]{1,32}$/;
+function normalizeSourceDetail(value) {
+  return typeof value === 'string' && SOURCE_DETAIL_PATTERN.test(value) ? value : null;
+}
+
 exports.handler = async function (event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: JSON.stringify({ error: 'Method Not Allowed' }) };
   }
 
-  let email, source;
+  let email, source, sourceDetail;
   try {
-    ({ email, source } = JSON.parse(event.body));
+    ({ email, source, source_detail: sourceDetail } = JSON.parse(event.body));
   } catch {
     return { statusCode: 400, body: JSON.stringify({ error: 'リクエストが不正です。' }) };
   }
   const safeSource = ['web', 'sns', 'referral', 'company', 'search'].includes(source) ? source : 'web';
+  const safeSourceDetail = normalizeSourceDetail(sourceDetail);
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { statusCode: 400, body: JSON.stringify({ error: 'メールアドレスが無効です。' }) };
@@ -43,10 +50,17 @@ exports.handler = async function (event) {
   const confirmToken = randomUUID();
   const unsubscribeToken = existing ? undefined : randomUUID();
 
-  // upsert: 新規→全カラム挿入、再登録→confirm_token だけ更新
+  // upsert: 新規→全カラム挿入（source_detail も、新規の登録のときだけ入れる）、再登録→confirm_token だけ更新
   const upsertData = existing
     ? { email, confirmed: false, confirm_token: confirmToken }
-    : { email, confirmed: false, confirm_token: confirmToken, unsubscribe_token: randomUUID(), source: safeSource };
+    : {
+        email,
+        confirmed: false,
+        confirm_token: confirmToken,
+        unsubscribe_token: randomUUID(),
+        source: safeSource,
+        ...(safeSourceDetail ? { source_detail: safeSourceDetail } : {}),
+      };
 
   const { error: dbError } = await supabase
     .from('subscribers')
@@ -82,6 +96,8 @@ exports.handler = async function (event) {
 
   return { statusCode: 200, body: JSON.stringify({ message: 'ok' }) };
 };
+
+exports._internal = { normalizeSourceDetail };
 
 function buildConfirmHtml(confirmUrl) {
   return `<!DOCTYPE html>

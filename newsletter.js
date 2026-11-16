@@ -1,6 +1,9 @@
 (function () {
   var ALLOWED_SOURCES = ['web', 'sns', 'referral', 'company', 'search'];
   var SOURCE_STORAGE_KEY = 'shudoku_source';
+  var SOURCE_DETAIL_STORAGE_KEY = 'shudoku_source_detail';
+  // 流入経路の細かい値（utm_source / source の元の値）。subscribe.js の検証と同じ決まり：英小文字と _ - だけ、32字以内
+  var SOURCE_DETAIL_PATTERN = /^[a-z_-]{1,32}$/;
   var UTM_SOURCE_MAP = {
     instagram: 'sns', ig: 'sns', threads: 'sns', twitter: 'sns', x: 'sns',
     facebook: 'sns', line: 'sns', youtube: 'sns', tiktok: 'sns', note: 'sns',
@@ -25,6 +28,38 @@
       }
     }
     return null;
+  }
+
+  // URLパラメータの元の値（utm_source を優先。無ければ source）。決まりに合わないものは使わない。
+  function getUrlSourceDetail() {
+    var params = new URLSearchParams(window.location.search);
+    var names = ['utm_source', 'source'];
+    for (var i = 0; i < names.length; i++) {
+      var raw = params.get(names[i]);
+      if (raw) {
+        var value = raw.trim().toLowerCase();
+        if (SOURCE_DETAIL_PATTERN.test(value)) {
+          return value;
+        }
+      }
+    }
+    return null;
+  }
+
+  function getStoredSourceDetail() {
+    try {
+      var value = sessionStorage.getItem(SOURCE_DETAIL_STORAGE_KEY);
+      if (value && SOURCE_DETAIL_PATTERN.test(value)) {
+        return value;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function storeSourceDetail(value) {
+    try {
+      sessionStorage.setItem(SOURCE_DETAIL_STORAGE_KEY, value);
+    } catch (e) {}
   }
 
   function getStoredSource() {
@@ -52,6 +87,11 @@
     } catch (e) {}
   }
 
+  // stripSourceParamsFromUrl() がパラメータを消す前に、元の値を取っておく
+  var urlSourceDetail = getUrlSourceDetail();
+  if (urlSourceDetail) {
+    storeSourceDetail(urlSourceDetail);
+  }
   var urlSource = getUrlSource();
   if (urlSource) {
     storeSource(urlSource);
@@ -99,6 +139,10 @@
     return form.dataset.source || 'web';
   }
 
+  function resolveSourceDetail() {
+    return getUrlSourceDetail() || getStoredSourceDetail();
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
 
@@ -115,10 +159,15 @@
     statusEl.className = 'newsletter-status';
 
     var source = resolveSource();
+    var payload = { email: email, source: source };
+    var sourceDetail = resolveSourceDetail();
+    if (sourceDetail) {
+      payload.source_detail = sourceDetail;
+    }
     fetch('/.netlify/functions/subscribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email, source: source }),
+      body: JSON.stringify(payload),
     })
       .then(function (res) {
         return res.json().then(function (data) {
