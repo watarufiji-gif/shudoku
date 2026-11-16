@@ -222,7 +222,7 @@ function buildWeeklyHtml(book, unsubscribeToken, _campaignId) {
 </tr></table></a></td></tr>
 
 <tr><td class="inner-pad" style="padding:0 48px 40px 48px;font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:15px;line-height:1.8;letter-spacing:0.05em;color:#2b2926;">
-<p style="margin:0 0 0.8em 0;">おはようございます。週読の隊長です。</p>${greetingBlock}
+<p style="margin:0 0 0.8em 0;">おはようございます。今週の一冊をお届けします。</p>${greetingBlock}
 </td></tr>
 
 <tr><td align="center" style="padding:0 0 10px 0;"><span style="display:inline-block;background-color:#a99465;color:#ffffff;font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:13px;letter-spacing:0.25em;padding:6px 22px;border-radius:999px;">第${weekNumber}週</span></td></tr>
@@ -246,7 +246,7 @@ ${amazonBlock}
 
 <tr><td align="center" style="padding:0 48px 52px 48px;"><a href="https://syudoku.com" style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:13px;letter-spacing:0.15em;color:#8a857c;text-decoration:underline;">サイトで読む</a></td></tr>
 
-<tr><td align="center" style="padding:0 48px 48px 48px;"><span style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:14px;line-height:2;letter-spacing:0.1em;color:#2b2926;">また来週の土曜の朝に。<br>週読の隊長</span></td></tr>
+<tr><td align="center" style="padding:0 48px 48px 48px;"><span style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:14px;line-height:2;letter-spacing:0.1em;color:#2b2926;">また来週、土曜の朝に。<br>週読</span></td></tr>
 
 <tr><td style="padding:0 48px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid #ddd6c8;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr>
 
