@@ -222,7 +222,7 @@ function buildWeeklyHtml(book, unsubscribeToken, _campaignId) {
 </tr></table></a></td></tr>
 
 <tr><td class="inner-pad" style="padding:0 48px 40px 48px;font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:15px;line-height:1.8;letter-spacing:0.05em;color:#2b2926;">
-<p style="margin:0 0 0.8em 0;">おはようございます。今週の一冊をお届けします。</p>${greetingBlock}
+<p style="margin:0 0 0.8em 0;">おはようございます。</p>${greetingBlock}
 </td></tr>
 
 <tr><td align="center" style="padding:0 0 10px 0;"><span style="display:inline-block;background-color:#a99465;color:#ffffff;font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:13px;letter-spacing:0.25em;padding:6px 22px;border-radius:999px;">第${weekNumber}週</span></td></tr>
