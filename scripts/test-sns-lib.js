@@ -415,21 +415,21 @@ test('notify: DRY RUN では送らない／環境変数が足りなくても投�
 });
 
 // ── 8) internal ────────────────────────────────────────────────────────────
-test('internal: process.env.URL を使う（SITE_URL は使わない）／URL が無ければエラー／callInternal は未実装', async () => {
+test('internal: 宛先は URL（無ければ SITE_URL）／どちらも無ければ止める／呼べるのは4つだけ／秘密が32字未満なら止める（通信はしない）', async () => {
   const i = lib('internal.js');
   const secret = 'c'.repeat(40);
   resetEnv({ URL: 'http://localhost:8888/', SITE_URL: 'https://syudoku.com', INTERNAL_FUNCTION_SECRET: secret });
   const req = i.buildInternalRequest('publish', { publication_id: 'p1' });
   assert(req.url === 'http://localhost:8888/.netlify/functions/sns-publish-background', req.url);
-  assert(!req.url.includes('syudoku.com'), 'SITE_URL を使っています');
   assert(req.headers['X-Internal-Secret'] === secret && JSON.parse(req.body).publication_id === 'p1' && req.method === 'POST', '呼び出しの形が違います');
   assertEq(Object.values(i.INTERNAL_FUNCTIONS), ['sns-generate-background', 'sns-render-background', 'sns-publish-background', 'sns-insights-sync-background']);
-  resetEnv({ SITE_URL: 'https://syudoku.com', INTERNAL_FUNCTION_SECRET: secret });
-  await assertRejects(async () => i.buildInternalRequest('publish', {}), 'URL が未設定です');
+  resetEnv({ SITE_URL: 'https://syudoku.com/', INTERNAL_FUNCTION_SECRET: secret });
+  assert(i.buildInternalRequest('render', {}).url === 'https://syudoku.com/.netlify/functions/sns-render-background', 'URL が無いときは SITE_URL');
+  resetEnv({ INTERNAL_FUNCTION_SECRET: secret });
+  await assertRejects(async () => i.buildInternalRequest('publish', {}), 'URL');
   resetEnv({ URL: 'http://localhost:8888', INTERNAL_FUNCTION_SECRET: 'short' });
   await assertRejects(async () => i.buildInternalRequest('publish', {}), 'INTERNAL_FUNCTION_SECRET');
   await assertRejects(async () => i.buildInternalRequest('unknown', {}), '不明な内部関数');
-  await assertRejects(() => i.callInternal(), '未実装');
 });
 
 // ── 9) publish.js ──────────────────────────────────────────────────────────
