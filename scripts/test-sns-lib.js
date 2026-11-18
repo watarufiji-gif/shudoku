@@ -460,6 +460,27 @@ test('publish: Threads も同じ流れで published（本文・トピックタ�
   assert(supabase._db.sns_publications[0].status === 'published', '状態が published ではありません');
 });
 
+test('フォントの場所: バンドル後（関数のルートの assets/fonts）・Netlify 本番・リポジトリ直下・ソースの階層のどれでも見つかる。無ければ、探した場所を示して失敗する', async () => {
+  const { resolveFontDir, fontDirCandidates } = lib('fonts.js');
+  const has = (set) => (dir) => set.includes(dir);
+  // バンドル後：関数のルート（/var/task）に、エントリのファイルと assets/fonts がある
+  const bundle = { dirname: '/var/task', cwd: '/var/task', taskRoot: '/var/task' };
+  assert(resolveFontDir({ ...bundle, exists: has(['/var/task/assets/fonts']) }) === '/var/task/assets/fonts', 'バンドルのルート');
+  // netlify dev：エントリは .netlify/functions-serve/<関数名>/ にあり、カレントはリポジトリ直下
+  const dev = { dirname: '/repo/.netlify/functions-serve/sns-render-background', cwd: '/repo', taskRoot: undefined };
+  assert(resolveFontDir({ ...dev, exists: has(['/repo/.netlify/functions-serve/sns-render-background/assets/fonts']) }) === '/repo/.netlify/functions-serve/sns-render-background/assets/fonts', 'dev のバンドル');
+  assert(resolveFontDir({ ...dev, exists: has(['/repo/assets/fonts']) }) === '/repo/assets/fonts', 'リポジトリ直下');
+  // ソースのまま（netlify/functions/lib から3つ上）
+  const src = { dirname: '/repo/netlify/functions/lib', cwd: '/elsewhere', taskRoot: undefined };
+  assert(resolveFontDir({ ...src, exists: has(['/repo/assets/fonts']) }) === '/repo/assets/fonts', 'ソースの階層');
+  // 本番の LAMBDA_TASK_ROOT
+  assert(resolveFontDir({ dirname: '/somewhere/else', cwd: '/x', taskRoot: '/var/task', exists: has(['/var/task/assets/fonts']) }) === '/var/task/assets/fonts', 'LAMBDA_TASK_ROOT');
+  const err = await assertRejects(async () => resolveFontDir({ ...src, exists: () => false }), '見つかりません');
+  assert(fontDirCandidates(src).every((c) => err.message.includes(c)), '探した場所が文言に無い');
+  // 実際のリポジトリ（このテストを実行している場所）でも見つかる
+  assert(require('fs').existsSync(path.join(resolveFontDir(), 'NotoSansJP-Bold.ttf')), '実機で見つからない');
+});
+
 test('netlify.toml: ネイティブモジュール（@resvg/resvg-js・sharp）は、[functions] 直下の external_node_modules で外部にする（無効な node_bundler_options は使わない）。本番の dependencies にある', async () => {
   const toml = fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8');
   const block = (toml.match(/\n\[functions\]\n([\s\S]*?)(?=\n\[|$)/) || [])[1] || '';

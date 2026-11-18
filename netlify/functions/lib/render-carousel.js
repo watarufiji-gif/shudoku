@@ -20,7 +20,7 @@ const { Resvg } = require('@resvg/resvg-js');
 const sharp = require('sharp');
 const fontkit = require('fontkit');
 const path = require('path');
-const { loadFonts } = require('./fonts');
+const { loadFonts, resolveFontDir } = require('./fonts');
 const { segmentJa } = require('../../../scripts/lib/text-wrap');
 
 const WIDTH = 1080;
@@ -40,13 +40,13 @@ const BRAND = {
   ctaText: '#F6F5F1',
 };
 
-const FONT_DIR = path.join(__dirname, '..', '..', '..', 'assets', 'fonts');
 let _fontkitCache = null;
 function getFontkitFonts() {
   if (_fontkitCache) return _fontkitCache;
+  const fontDir = resolveFontDir();
   _fontkitCache = {
-    bold: fontkit.openSync(path.join(FONT_DIR, 'NotoSansJP-Bold.ttf')),
-    regular: fontkit.openSync(path.join(FONT_DIR, 'NotoSansJP-Regular.ttf')),
+    bold: fontkit.openSync(path.join(fontDir, 'NotoSansJP-Bold.ttf')),
+    regular: fontkit.openSync(path.join(fontDir, 'NotoSansJP-Regular.ttf')),
   };
   return _fontkitCache;
 }
