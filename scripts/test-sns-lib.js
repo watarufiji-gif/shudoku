@@ -460,6 +460,15 @@ test('publish: Threads も同じ流れで published（本文・トピックタ�
   assert(supabase._db.sns_publications[0].status === 'published', '状態が published ではありません');
 });
 
+test('netlify.toml: ネイティブモジュール（@resvg/resvg-js・sharp）は、[functions] 直下の external_node_modules で外部にする（無効な node_bundler_options は使わない）。本番の dependencies にある', async () => {
+  const toml = fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8');
+  const block = (toml.match(/\n\[functions\]\n([\s\S]*?)(?=\n\[|$)/) || [])[1] || '';
+  assert(/^\s*external_node_modules\s*=\s*\[[^\]]*"@resvg\/resvg-js"[^\]]*"sharp"[^\]]*\]/m.test(block) || /^\s*external_node_modules\s*=\s*\[[^\]]*"sharp"[^\]]*"@resvg\/resvg-js"[^\]]*\]/m.test(block), `[functions] 直下に external_node_modules が必要です:\n${block}`);
+  assert(!toml.includes('node_bundler_options'), 'node_bundler_options は無効なキーです');
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert(pkg.dependencies['@resvg/resvg-js'] && pkg.dependencies.sharp && pkg.dependencies.satori, '本番に入れるのは dependencies（devDependencies ではない）');
+});
+
 test('publish: トークンが無い環境（ローカル）でも、DRY RUN なら、ダミーで進んで published。DRY RUN でなければ、今までどおりトークンの未設定で失敗する', async () => {
   const { publishOne } = lib('publish.js');
   resetEnv({ SNS_DRY_RUN: 'true', IG_USER_ID: 'IG1' });

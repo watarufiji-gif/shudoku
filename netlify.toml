@@ -4,7 +4,8 @@
 
 [functions]
   node_bundler = "esbuild"
-  node_bundler_options = { target = "node22", external_node_modules = ["@resvg/resvg-js", "sharp"] }
+  # ネイティブモジュール（描画・画像変換）は、まとめず外部のまま使う。キーは [functions] の直下に書く（入れ子にすると無視される）
+  external_node_modules = ["@resvg/resvg-js", "sharp"]
   included_files = ["assets/fonts/**"]
 
 [functions."send-weekly"]
