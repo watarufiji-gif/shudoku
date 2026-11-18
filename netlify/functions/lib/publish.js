@@ -139,7 +139,18 @@ async function publishOne({ supabase, publicationId, deps = {}, force = false })
     const platform = claimed.platform;
     const client = platform === 'threads' ? d.threads : d.instagram;
     const env = requireEnv([platform === 'threads' ? 'THREADS_USER_ID' : 'IG_USER_ID']);
-    const accessToken = await d.tokens.requireToken(supabase, platform);
+    let accessToken;
+    try {
+      accessToken = await d.tokens.requireToken(supabase, platform);
+    } catch (err) {
+      // DRY RUN は Meta に何も送らないため、本物のトークンが無い環境（ローカル）でも、公開の流れを確かめられるようにする
+      if (isDryRun() && err && err.name === 'TokenError') {
+        console.warn(`[publish] DRY RUN: ${platform} のトークンが無いため、ダミーで進めます（Meta には何も送りません）。`);
+        accessToken = 'dryrun-token';
+      } else {
+        throw err;
+      }
+    }
 
     // コンテナIDの保存に失敗したら止める（公開前なので、次の再実行で作り直せばよい）
     const onContainer = (id) => updateOrThrow({ container_id: id }, 'コンテナID');

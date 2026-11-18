@@ -460,6 +460,42 @@ test('publish: Threads も同じ流れで published（本文・トピックタ�
   assert(supabase._db.sns_publications[0].status === 'published', '状態が published ではありません');
 });
 
+test('publish: トークンが無い環境（ローカル）でも、DRY RUN なら、ダミーで進んで published。DRY RUN でなければ、今までどおりトークンの未設定で失敗する', async () => {
+  const { publishOne } = lib('publish.js');
+  resetEnv({ SNS_DRY_RUN: 'true', IG_USER_ID: 'IG1' });
+  let supabase = seed({ tokenSet: false });
+  let spy = spyDeps();
+  const { value: r } = await captureConsole(() => publishOne({ supabase, publicationId: 'pub-1', deps: spy.deps }));
+  assert(r.ok && supabase._db.sns_publications[0].status === 'published', JSON.stringify(r));
+  assert(spy.calls.instagram[0].accessToken === 'dryrun-token', 'ダミーのトークンを渡すはず');
+  // 本番（SNS_DRY_RUN なし）では、トークンが無ければ失敗する（ダミーで進まない）
+  resetEnv({ IG_USER_ID: 'IG1' });
+  supabase = seed({ tokenSet: false });
+  spy = spyDeps();
+  const r2 = await captureConsole(() => publishOne({ supabase, publicationId: 'pub-1', deps: spy.deps }));
+  assert(!r2.value.ok && r2.value.error.includes('未設定') && spy.calls.instagram.length === 0, JSON.stringify(r2.value));
+  assert(supabase._db.sns_publications[0].status === 'failed', '失敗にするはず');
+  // DRY RUN でも、トークンが期限切れ・別のエラーなら、ダミーにしない（TokenError だけが対象）
+  resetEnv({ SNS_DRY_RUN: 'true', IG_USER_ID: 'IG1' });
+  supabase = seed();
+  spy = spyDeps();
+  const r3 = await captureConsole(() => publishOne({ supabase, publicationId: 'pub-1', deps: { ...spy.deps, tokens: { requireToken: async () => { throw new Error('DB error'); } } } }));
+  assert(!r3.value.ok && r3.value.error.includes('DB error'), JSON.stringify(r3.value));
+});
+
+test('sns-draft-weekly: ?date= で実行日を指定できるのは SNS_DRY_RUN=true のときだけ（本番では無視）', async () => {
+  const { testNow } = require(path.join(FUNCTIONS_DIR, 'sns-draft-weekly.js'));
+  const ev = (date) => ({ queryStringParameters: date === undefined ? null : { date } });
+  resetEnv({ SNS_DRY_RUN: 'true' });
+  assert(testNow(ev('2026-11-14')).toISOString() === '2026-11-14T01:05:00.000Z', '2026-11-14 10:05 JST');
+  for (const bad of [undefined, '', '2026-11-14T00:00', '14-11-2026', 'abc', '2026-13-45', '2026-11-14 ']) assert(testNow(ev(bad)) === null, `不正な値 ${bad}`);
+  assert(testNow({}) === null && testNow(undefined) === null, 'event なし');
+  resetEnv({});
+  assert(testNow(ev('2026-11-14')) === null, '本番では無視するはず');
+  resetEnv({ SNS_DRY_RUN: 'false' });
+  assert(testNow(ev('2026-11-14')) === null, 'false でも無視');
+});
+
 test('publish: Instagram のキャプションはハッシュタグ付き', async () => {
   resetEnv({ IG_USER_ID: 'IG1' });
   const { publishOne } = lib('publish.js');

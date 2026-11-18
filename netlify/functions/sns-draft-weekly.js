@@ -83,9 +83,20 @@ async function run({ supabase, now = new Date(), deps = {} }) {
   return { status: 'started', postId: row.id };
 }
 
-exports.handler = async function () {
+/**
+ * 検証用：SNS_DRY_RUN=true のときだけ、?date=YYYY-MM-DD（JST）で「その日の朝」に実行したことにできる
+ * （土曜以外でも、netlify functions:invoke で確かめるため）。本番（SNS_DRY_RUN 未設定）では、指定しても無視する。
+ */
+function testNow(event) {
+  const date = event && event.queryStringParameters && event.queryStringParameters.date;
+  if (!isDryRun() || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return null;
+  const d = new Date(`${date}T10:05:00+09:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+exports.handler = async function (event) {
   try {
-    const result = await run({ supabase: getSupabase() });
+    const result = await run({ supabase: getSupabase(), now: testNow(event) || new Date() });
     return { statusCode: 200, body: JSON.stringify(result) };
   } catch (err) {
     console.error('[sns-draft-weekly] error:', err.message);
@@ -98,3 +109,4 @@ exports.handler = async function () {
 };
 
 exports.run = run;
+exports.testNow = testNow;
