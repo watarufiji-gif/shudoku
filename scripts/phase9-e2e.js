@@ -109,8 +109,11 @@ async function main() {
   let main1 = null; // 手順1・2で作れた下書き（Claude の生成が成功したとき）
   let keyMissing = false;
 
+  // SKIP_CLAUDE=1 のときは、Claude を呼ぶ手順（1・2）を飛ばす（費用をかけずに、3以降だけ再確認するため）
+  const skipClaude = process.env.SKIP_CLAUDE === '1';
   // ── 1. 手動で下書きを生成できる ──
-  try {
+  if (skipClaude) record(1, '手動で下書きを生成できる', 'SKIP', 'SKIP_CLAUDE=1');
+  else try {
     const r = await admin('approve', { post_id: '00000000-0000-0000-0000-000000000000' }); // 認証とルーティングの確認
     if (r.status !== 404) throw new Error(`sns-admin の応答が想定外: ${r.status}`);
     const g = await http('POST', '/.netlify/functions/sns-generate', { body: { url: BOOK_URL, skipResearch: true }, headers: { Authorization: `Bearer ${ADMIN}` } });
@@ -134,7 +137,8 @@ async function main() {
   } catch (e) { record(1, '手動で下書きを生成できる', 'FAIL', errMsg(e)); }
 
   // ── 2. sns-draft-weekly：下書きが1件だけ。2回目は作られない ──
-  try {
+  if (skipClaude) record(2, 'sns-draft-weekly で下書きが1件だけできる', 'SKIP', 'SKIP_CLAUDE=1');
+  else try {
     const a = await invokeAndLog('sns-draft-weekly', `date=${BOOK_DATE}`);
     if (a.err) throw new Error(`functions:invoke が失敗: ${a.out.slice(0, 200)}`);
     const afterFirst = (await supabase.from('sns_posts').select('id').eq('origin', 'weekly_auto').eq('is_test', true)).data || [];
@@ -267,8 +271,14 @@ async function main() {
     await page.waitForSelector('.draft', { timeout: 20000 });
     // 9. スマホ幅の下書きタブ（画像は遅延読み込みなので、最後までスクロールして、すべて読み込めたかを確かめる）
     await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } window.scrollTo(0, 0); });
-    await page.waitForTimeout(1500);
-    const imgs = await page.evaluate(() => { const list = [...document.querySelectorAll('.draft .strip img')]; return { total: list.length, loaded: list.filter((i) => i.complete && i.naturalWidth > 0).length }; });
+    const countImgs = () => page.evaluate(() => { const list = [...document.querySelectorAll('.draft .strip img')]; return { total: list.length, loaded: list.filter((i) => i.complete && i.naturalWidth > 0).length, bad: list.filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.src) }; });
+    let imgs = await countImgs();
+    for (let i = 0; i < 20 && imgs.loaded < imgs.total; i++) { await page.waitForTimeout(1000); imgs = await countImgs(); } // 画像の読み込みを、最大20秒待つ
+    if (imgs.loaded < imgs.total) {
+      const probes = [];
+      for (const u of imgs.bad.slice(0, 5)) { try { const rr = await fetch(u); probes.push(`${rr.status} ${u.slice(-60)}`); } catch (e) { probes.push(`${errMsg(e)} ${u.slice(-60)}`); } }
+      console.log(`  （読み込めなかった画像 ${imgs.bad.length} 枚の確認: ${probes.join(' | ')}）`);
+    }
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, cards: document.querySelectorAll('.draft').length, thumbs: document.querySelectorAll('.draft .strip .th').length, small: [...document.querySelectorAll('button, .btn, .tab, input:not([type=checkbox]), textarea')].filter((e) => e.offsetParent && e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 43).map((e) => e.dataset.act || e.className) }));
     fs.mkdirSync(path.join(ROOT, 'reports', 'admin-sns'), { recursive: true });
     await page.screenshot({ path: path.join(ROOT, 'reports', 'admin-sns', 'phase9-drafts-375.png'), fullPage: true });
