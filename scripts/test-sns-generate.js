@@ -129,6 +129,51 @@ test('Threads のリンク: https://syudoku.com/?utm_source=threads。459字は�
   assert(saved.endsWith(`\n\n${v.THREADS_LINK}`), '保存のときもリンクが付く');
 });
 
+test('配信の時刻: 配信の案内に、10時以外の時刻（朝9時・9:00 など）が入っていたら不合格。10時・時刻なし・配信と関係ない時刻・「3時間」（長さ）は通る', async () => {
+  const v = lib('sns-validate.js');
+  const wrong = ['毎週土曜の朝9時に1冊だけ届く。', '朝9:00に届く', '9時半にお届け', '午後10時に配信', '夜10時にメールが届く', '九時に届く', '土曜の朝9時に更新', '毎週土曜の朝９時にメール', '朝10時30分に届く', '毎週土曜、朝8時に1冊だけ配信', '土曜の朝11時にお届け', '朝0:00に届く'];
+  for (const t of wrong) assert(v.findWrongDeliveryTimes(t).length === 1, `誤りとして検出されるはず: ${t}`);
+  const fine = ['毎週土曜の朝10時に届きます', '毎週土曜の朝、1冊だけ届く', '毎週土曜の朝１０時に配信', '十時に届く', '毎週土曜の朝10:00に届く', '朝10時00分に届く', '1冊を3日で読む。午後3時のおやつの話', '3時間かけて届く', '朝6時に起きる人の話。毎週土曜に届く', '10冊ではなく1冊'];
+  for (const t of fine) assert(v.findWrongDeliveryTimes(t).length === 0, `通るはず: ${t}`);
+  assert(v.DELIVERY_HOUR === 10 && v.DELIVERY_PHRASE === '毎週土曜の朝、1冊だけ届く', '定数');
+  // どの項目に入っていても落ちる（スライド・hook・キャプション・Threads）。理由に、固定の文言と「朝10時」が入る
+  const bad = '毎週土曜の朝9時に届く。';
+  const cases = {
+    スライド: makePlan({ slides: makePlan().slides.map((sl, i) => (i === 9 ? { ...sl, subtext: bad } : sl)) }),
+    hook: makePlan({ hook: '朝9時に届く一冊。' }),
+    キャプション: makePlan({ caption: makePlan().caption + bad }),
+    Threads: makePlan({ threads_text: makePlan().threads_text + bad }),
+  };
+  for (const [name, plan] of Object.entries(cases)) {
+    const res = v.validatePlan(plan, BOOK);
+    const e = res.errors.find((x) => x.kind === 'delivery_time');
+    assert(!res.ok && e && e.message.includes('朝9時') && e.message.includes('朝10時') && e.message.includes(v.DELIVERY_PHRASE), `${name}: ${JSON.stringify(res.errors)}`);
+  }
+  assert(v.validatePlan(makePlan({ caption: makePlan().caption + '毎週土曜の朝10時に届きます。' }), BOOK).ok, '10時は通る');
+  assert(v.validatePlan(makePlan({ caption: makePlan().caption + `${v.DELIVERY_PHRASE}。` }), BOOK).ok, '固定の文言は通る');
+  // 人が保存するときは警告（保存はできる）。承認のときは必ず止まる
+  const save = v.validateForSave(cases.キャプション, BOOK);
+  assert(save.errors.length === 0 && save.warnings.some((w) => w.kind === 'delivery_time'), JSON.stringify(save));
+  assert(!v.validatePlan(cases.キャプション, BOOK).ok, '承認の検査では止まる');
+});
+
+test('生成プロンプト: 配信の案内は固定の文言を使わせる。「朝9時」は書かない。時刻を書くなら「朝10時」だけ', async () => {
+  const plan = lib('sns-plan.js');
+  const v = lib('sns-validate.js');
+  const sys = plan.buildSystemPrompt();
+  assert(sys.includes(v.DELIVERY_PHRASE) && sys.includes('朝10時') && sys.includes('配信の案内'), '固定の文言と朝10時が入っていません');
+  assert(!/朝9時|9:00|９時|9時/.test(sys), 'プロンプトに「9時」が残っています（誤った時刻を、例としても出さない）');
+  assert(sys.includes('それ以外の時刻は誤り'), '10時以外は誤りと伝えている');
+  // 再生成のときの理由にも、具体的に伝わる
+  const res = v.validatePlan(makePlan({ caption: makePlan().caption + '毎週土曜の朝9時に届く。' }), BOOK);
+  const user = plan.buildUserPrompt({ book: BOOK, feedback: res.errors, previous: makePlan() });
+  assert(user.includes('朝9時') && user.includes('朝10時') && user.includes(v.DELIVERY_PHRASE), '再生成の理由に、誤った時刻と正しい案内が入っていません');
+  // 配信の実際の時刻と、定数がずれていない（send-weekly は UTC 1:00 = JST 10:00）
+  const toml = require('fs').readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8');
+  const m = toml.match(/\[functions\."send-weekly"\]\s*\n\s*schedule = "(\d+) (\d+) \* \* (\d)"/);
+  assert(m && (Number(m[2]) + 9) % 24 === v.DELIVERY_HOUR && Number(m[1]) === 0 && m[3] === '6', `send-weekly のスケジュールと DELIVERY_HOUR が合いません: ${m && m[0]}`);
+});
+
 test('検証: 禁止語（一覧の全部）は、どの項目にあっても落ちる（理由に語とカテゴリが入る）', async () => {
   const v = lib('sns-validate.js');
   let n = 0;

@@ -23,6 +23,8 @@ const {
   NUM_SLIDES,
   IG_PROFILE_LINK_TEXT,
   validatePlan,
+  DELIVERY_PHRASE,
+  DELIVERY_HOUR,
 } = require('./sns-validate');
 
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -77,7 +79,7 @@ function forbiddenListText() {
 }
 
 function buildSystemPrompt() {
-  return `あなたは「週読」の編集者です。週読は、読書習慣から離れた社会人に向けて、毎週土曜の朝9時に1冊だけを紹介する、無料のメールの読み物です。広告もセールも勧誘もありません。
+  return `あなたは「週読」の編集者です。週読は、読書習慣から離れた社会人に向けて、毎週土曜の朝に1冊だけを紹介する、無料のメールの読み物です。広告もセールも勧誘もありません。
 
 # 読者
 読む時間がない人。キャリアや教養に漠然と不安がある人。身構えずに、1冊だけ静かに出会いたい人。
@@ -91,6 +93,10 @@ function buildSystemPrompt() {
 ${forbiddenListText()}
 - ただし、本の題名・著者名・引用に含まれる語は、そのまま書いてかまいません。
 - 「ベストセラー」は、事実であれば使えます。
+
+# 配信の案内（時刻を間違えないこと）
+- 週読の配信を案内するときは、固定の文言「${DELIVERY_PHRASE}」を使う（言い換えてもよいが、時刻は書かない）。
+- 配信の時刻（何時か）は、原則として書かない。どうしても書くなら「朝${DELIVERY_HOUR}時」だけ。それ以外の時刻は誤りで、機械的に検査され、不合格になります。
 
 # Instagram カルーセル（画像${NUM_SLIDES}枚）
 - 1枚目（hook）：${HOOK_MAX}字以内。読者の手を止める一言。数字・問い・断言・意外性など。本の題名をそのまま繰り返してはいけません。

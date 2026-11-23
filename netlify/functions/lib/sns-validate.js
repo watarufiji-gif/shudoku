@@ -16,6 +16,46 @@ const FORBIDDEN_WORDS = {
   身構えさせる語: ['書評', '教養', '要約'],
 };
 
+// ── 配信の案内 ────────────────────────────────────────────────────────────
+// 週読のメールは、毎週土曜の朝10時に届く（send-weekly は UTC の 0 1 * * 6）。配信の案内は、固定の文言を使い、
+// 時刻を書くなら「朝10時」だけにする。10時以外の時刻（朝9時・9:00 など）が配信の案内に入っていたら不合格にする。
+const DELIVERY_PHRASE = '毎週土曜の朝、1冊だけ届く';
+const DELIVERY_HOUR = 10;
+const DELIVERY_CONTEXT = /届|配信|メール|土曜|更新|ニュースレター/; // 配信の案内とみなす語（同じ文にあるとき）
+const KANJI_DIGIT = { 〇: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+const toHalfWidth = (str) => str.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+/** 「10」「１０」「十」「九」「二十一」を数にする。読めなければ null。 */
+function parseHour(raw) {
+  const t = toHalfWidth(raw);
+  if (/^\d+$/.test(t)) return Number(t);
+  const m = t.match(/^([一二三四五六七八九])?十([一二三四五六七八九])?$/);
+  if (m) return (m[1] ? KANJI_DIGIT[m[1]] : 1) * 10 + (m[2] ? KANJI_DIGIT[m[2]] : 0);
+  return t.length === 1 && t in KANJI_DIGIT ? KANJI_DIGIT[t] : null;
+}
+// 時刻：「9時」「朝9時」「9時30分」「9時半」「午後10時」「9:00」。「3時間」（長さ）は除く
+const TIME_RE = /(午前|午後|朝|夜|夕方|昼)?\s*([0-9０-９]{1,2}|[〇一二三四五六七八九十]{1,3})\s*(?:時(?!間)(?:\s*([0-9０-９]{1,2})\s*分|\s*(半))?|[:：]\s*([0-9０-９]{2}))/g;
+
+/**
+ * 配信の案内（同じ文に「届く・配信・メール・土曜…」がある）に、10時以外の時刻が入っていないか。
+ * 戻り値: 見つかった時刻の一覧 [{ time: '朝9時', sentence }]
+ */
+function findWrongDeliveryTimes(text) {
+  const hits = [];
+  for (const sentence of String(text == null ? '' : text).split(/[。！？!?\n]/)) {
+    if (!DELIVERY_CONTEXT.test(sentence)) continue;
+    for (const m of sentence.matchAll(TIME_RE)) {
+      const part = m[1] || '';
+      let hour = parseHour(m[2]);
+      if (hour === null) continue;
+      const minute = m[4] ? 30 : Number(toHalfWidth(m[3] || m[5] || '0'));
+      if (part === '午後' && hour < 12) hour += 12;
+      if ((part === '夜' || part === '夕方') && hour < 12) hour += 12;
+      if (hour !== DELIVERY_HOUR || minute !== 0) hits.push({ time: m[0].trim(), sentence: sentence.trim() });
+    }
+  }
+  return hits;
+}
+
 // ── 長さ・形式の決まり ──────────────────────────────────────────────────────
 const THREADS_LINK = 'https://syudoku.com/?utm_source=threads';
 const THREADS_MAX = 500; // 本文＋リンクの合計（Threads の上限）
@@ -106,6 +146,10 @@ function validatePlan(plan, book) {
   const forbidden = (field, text) => {
     const hits = findForbidden(text, book);
     if (hits.length) add(field, `${field} に使えない語があります：${hits.map((h) => `「${h.word}」（${h.category}）`).join('、')}。別の言い方にしてください。`, 'forbidden');
+    const times = findWrongDeliveryTimes(text);
+    if (times.length) {
+      add(field, `${field} の配信の案内に、誤った時刻があります：${times.map((t) => `「${t.time}」`).join('、')}。週読の配信は毎週土曜の朝${DELIVERY_HOUR}時です。時刻は書かず「${DELIVERY_PHRASE}」と書いてください（書くなら「朝${DELIVERY_HOUR}時」だけ）。`, 'delivery_time');
+    }
   };
 
   // ── スライド ──
@@ -182,17 +226,21 @@ function validatePlan(plan, book) {
  * 人が直したときの保存用の検証。構造・長さの違反は errors（保存しない）、禁止語は warnings（保存はできる）。
  * 禁止語は、承認のときに validatePlan で必ず止める。
  */
+const SAVE_WARNING_KINDS = ['forbidden', 'delivery_time']; // 保存のときは警告（承認のときは必ず止める）
 function validateForSave(plan, book) {
   const r = validatePlan(plan, book);
   return {
-    errors: r.errors.filter((e) => e.kind !== 'forbidden'),
-    warnings: r.errors.filter((e) => e.kind === 'forbidden'),
+    errors: r.errors.filter((e) => !SAVE_WARNING_KINDS.includes(e.kind)),
+    warnings: r.errors.filter((e) => SAVE_WARNING_KINDS.includes(e.kind)),
     value: r.value,
   };
 }
 
 module.exports = {
   FORBIDDEN_WORDS,
+  DELIVERY_PHRASE,
+  DELIVERY_HOUR,
+  findWrongDeliveryTimes,
   validateForSave,
   THREADS_LINK,
   THREADS_MAX,

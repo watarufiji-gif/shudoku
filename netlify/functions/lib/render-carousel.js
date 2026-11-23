@@ -27,6 +27,11 @@ const WIDTH = 1080;
 const HEIGHT = 1350; // 4:5 比率（Instagramフィードで最も表示面積が大きい）
 const MARGIN = 96;
 
+// 補足（subtext）の文字の大きさ（1080幅の画像で。スマホで読める大きさ）。以前は 32 / 30 / 32。2段階（4px刻みで +8px）大きくした
+const SUB_HOOK = 40;
+const SUB_POINT = 38;
+const SUB_CTA = 40;
+
 const BRAND = {
   name: '週読',
   handle: '@syudoku_official',
@@ -141,6 +146,8 @@ const CLOSERS = '」』）】〉》〕｝］';
 const NO_COUNT = new Set(Array.from(HANG + CLOSERS + ' '));
 // 段落の最終行がこの文字数以下なら「孤立行」とみなして調整する
 const SHORT_LAST_LINE = 4;
+// 読点で折るとき、これより短い行（句読点・閉じ括弧を数えない）ができるなら、読点では折らない
+const SHORT_LINE_MIN = 5;
 // 文の切れ目（この記号のすぐ後ろで折ると、文の区切りで改行できる）
 const SENTENCE_END = '。？！!?';
 
@@ -157,6 +164,7 @@ function visibleLength(line) {
  * 基本は、入るところまで詰めて、禁則を満たす文節の境界で折る。そのうえで、行数を増やさない
  * 範囲だけ、次の2つを適用する（フォントサイズは変えない）。
  *  ルール2：文の切れ目（。？！のすぐ後ろ）で折っても行数が増えないなら、そこで折る
+ *  ルール3：読点（、）のすぐ後ろで折れるなら、そちらを優先する（行数が増えず、幅と禁則を守れ、5文字未満の行ができないとき）
  *  ルール1：最終行が4文字以下（句読点・閉じ括弧は数えない）のとき、前の行の末尾の文節を
  *           最終行へ送り、幅と禁則を守れるなら採用する（文の切れ目の直後の行は、対象外）
  */
@@ -250,10 +258,12 @@ function layoutParagraph(text, fontkitFont, fontSize, maxWidth, opts = {}) {
       const mean = ws.reduce((x, y) => x + y, 0) / ws.length;
       return ws.reduce((x, y) => x + (y - mean) * (y - mean), 0);
     };
+    let usedSplits = []; // ここまでに「ここで必ず折る」と決めた位置（ルール2・3）
     if (ends.length) {
       const all = assemble(ends);
       if (all.length <= starts.length && allOk(all)) {
         starts = all; // 全ての文の切れ目で折れる
+        usedSplits = ends.slice();
       } else {
         // 1か所だけ、文の切れ目で折る（もっとも行の長さがそろう位置）
         let best = null;
@@ -262,10 +272,34 @@ function layoutParagraph(text, fontkitFont, fontSize, maxWidth, opts = {}) {
           if (cand.length > starts.length || !allOk(cand)) continue;
           const lastShort = visibleLength(chars.slice(cand[cand.length - 1]).join('')) <= SHORT_LAST_LINE ? 1 : 0;
           const key = [lastShort, balance(cand)];
-          if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && key[1] < best.key[1])) best = { cand, key };
+          if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && key[1] < best.key[1])) best = { cand, key, e };
         }
-        if (best) starts = best.cand;
+        if (best) { starts = best.cand; usedSplits = [best.e]; }
       }
+    }
+
+    // ルール3：読点（、）の直後で折れるなら、そちらを優先する。「…労働も、この／甘さの背後に…」ではなく「…労働も、／この甘さの背後に…」
+    const commaEnds = [];
+    for (let i = 0; i < n - 1; i++) {
+      if (chars[i] === '、' && !NO_LINE_START.has(chars[i + 1]) && !noBreak.has(i + 1)) commaEnds.push(i + 1);
+    }
+    const goodBreaks = (st) => st.filter((x) => x > 0 && '、。？！'.includes(chars[x - 1])).length; // 句読点の直後で折れている行の数
+    for (let guardC = 0; commaEnds.length && guardC < 4; guardC++) {
+      let best = null;
+      for (const q of commaEnds) {
+        if (usedSplits.includes(q)) continue;
+        const cand = assemble([...usedSplits, q].sort((x, y) => x - y));
+        if (cand.length > starts.length || !allOk(cand)) continue;
+        if (goodBreaks(cand) <= goodBreaks(starts)) continue; // 句読点の直後で折れる行が増えないなら、変えない
+        if (cand.some((x, i) => visibleLength(chars.slice(x, lineEnd(cand, i)).join('')) < SHORT_LINE_MIN)) continue; // 短すぎる行ができる
+        const lastShort = visibleLength(chars.slice(cand[cand.length - 1]).join('')) <= SHORT_LAST_LINE ? 1 : 0;
+        const key = [-goodBreaks(cand), lastShort, balance(cand)];
+        const better = !best || key[0] < best.key[0] || (key[0] === best.key[0] && (key[1] < best.key[1] || (key[1] === best.key[1] && key[2] < best.key[2])));
+        if (better) best = { cand, key, q };
+      }
+      if (!best) break;
+      starts = best.cand;
+      usedSplits.push(best.q);
     }
 
     // ルール1：最終行が短いとき、前の行の末尾の文節を最終行へ送る（行数は変えない）
@@ -411,7 +445,7 @@ function footer(index, total, showBrand = true, color = BRAND.muted) {
 
 function hookSlide(slide, total) {
   const maxWidth = WIDTH - MARGIN * 2;
-  const fit = fitBlocks(slide, { start: 80, min: 44, maxLines: 5 }, { start: 32, min: 24, maxLines: 3 }, maxWidth);
+  const fit = fitBlocks(slide, { start: 80, min: 44, maxLines: 5 }, { start: SUB_HOOK, min: SUB_HOOK - 8, maxLines: 3 }, maxWidth);
   const element = {
     type: 'div',
     props: {
@@ -452,7 +486,7 @@ function hookSlide(slide, total) {
 
 function pointSlide(slide, total) {
   const maxWidth = WIDTH - MARGIN * 2;
-  const fit = fitBlocks(slide, { start: 60, min: 36, maxLines: 6 }, { start: 30, min: 22, maxLines: 3 }, maxWidth);
+  const fit = fitBlocks(slide, { start: 60, min: 36, maxLines: 6 }, { start: SUB_POINT, min: SUB_POINT - 8, maxLines: 3 }, maxWidth);
   const element = {
     type: 'div',
     props: {
@@ -493,7 +527,7 @@ function pointSlide(slide, total) {
 
 function ctaSlide(slide, total) {
   const maxWidth = WIDTH - MARGIN * 2;
-  const fit = fitBlocks(slide, { start: 66, min: 40, maxLines: 5 }, { start: 32, min: 24, maxLines: 3 }, maxWidth);
+  const fit = fitBlocks(slide, { start: 66, min: 40, maxLines: 5 }, { start: SUB_CTA, min: SUB_CTA - 8, maxLines: 3 }, maxWidth);
   const element = {
     type: 'div',
     props: {

@@ -415,7 +415,53 @@ async function main() {
   {
     const long = 'これは補足のテキストです。' .repeat(8);
     const { fit } = v2.buildSlide({ index: 2, role: 'point', headline: 'ふつう', subtext: long }, 10);
-    check('補足も縮小される（固定サイズではない）', fit.subtext.fontSize < 30, `fontSize=${fit.subtext.fontSize}`);
+    check('補足も縮小される（固定サイズではない）', fit.subtext.fontSize < 38, `fontSize=${fit.subtext.fontSize}`);
+  }
+
+  // ── ⑨' 補足（subtext）の大きさ：2段階（+8px）大きくした（hook 40 / point 38 / cta 40。以前は 32 / 30 / 32） ──
+  {
+    const sub = '薬にもなった、苦い飲み物の話。';
+    const f = (role) => v2.buildSlide({ index: role === 'hook' ? 1 : role === 'cta' ? 10 : 2, role, headline: 'ふつうの見出し', subtext: sub }, 10).fit.subtext.fontSize;
+    check('補足の文字の大きさ（hook 40 / point 38 / cta 40）。以前より 8px（2段階）大きい', f('hook') === 40 && f('point') === 38 && f('cta') === 40 && f('hook') >= 32 + 8 && f('point') >= 30 + 8, `hook=${f('hook')} point=${f('point')} cta=${f('cta')}`);
+    // 長い補足でも、3行以内に収まる（収まらなければ縮む。最小は 8px 下まで）
+    const fit30 = v2.buildSlide({ index: 2, role: 'point', headline: 'ふつう', subtext: '補足は全角三十字程度までに収めたい、そういう長さの一文です。' }, 10).fit;
+    check('全角30字程度の補足が、3行以内に収まる（はみ出しなし）', fit30.subtext.lines.length <= 3 && !fit30.subtext.overflow, `${fit30.subtext.lines.length}行 ${fit30.subtext.fontSize}px`);
+  }
+
+  // ── ⑪ 読点（、）の直後で折れるなら、そちらを優先する（Phase 9 の指摘：「…労働も、この／甘さの背後に…」） ──
+  {
+    const font = require('fontkit').openSync(path.join(ROOT, 'assets/fonts/NotoSansJP-Bold.ttf'));
+    const visible = (l) => Array.from(l).filter((ch) => !'。、，．」』）】〉》〕｝］ '.includes(ch)).length;
+    const t8 = '産業革命の工場と労働も、この甘さの背後にある。';
+    const l8 = v2.layoutText(t8, font, 60, MAX_WIDTH).lines;
+    const l8old = v2.layoutText(t8, font, 60, MAX_WIDTH, { adjust: false }).lines;
+    check('スライド8の例: 「…労働も、／この甘さの背後にある。」と、読点のあとで折れる', l8.length === 2 && l8[0].endsWith('、') && l8[1].startsWith('この甘さ') && l8old[0].endsWith('この'), JSON.stringify(l8) + ' / 調整前 ' + JSON.stringify(l8old));
+    // 行数が増えない・短すぎる行（5文字未満）ができない・幅と禁則を守る（多様な文×サイズ×先頭の足し方）
+    const sentences = [t8, '背後には、奴隷貿易と大西洋の三角貿易があった。', 'イギリスの小さな食料品店が、キットカットで世界企業へ。', '本を読む時間を取り戻すための、いちばん静かな方法。', '忙しい毎日のなかで、一冊だけ静かに読む。', '読書の習慣を取り戻すには、まず10冊ではなく、1冊を3日で読み切る。', '大航海時代に渡り、砂糖と出会ってココアになった。', '広まったのは、チョコレートひとりの力ではない。'];
+    let total = 0, more = 0, improved = 0, brokenShort = 0, bad = [];
+    for (const base of sentences) {
+      for (const size of [80, 66, 60, 52, 44]) {
+        for (let k = 0; k <= 12; k++) {
+          const text = FILL.slice(0, k) + base;
+          total += 1;
+          const before = v2.layoutText(text, font, size, MAX_WIDTH, { adjust: false });
+          const after = v2.layoutText(text, font, size, MAX_WIDTH);
+          if (after.lines.length > before.lines.length) more += 1;
+          if (!after.widthsOk) bad.push(`幅: ${text}@${size}`);
+          if (violations(after.lines).length) bad.push(`禁則: ${text}@${size}`);
+          const afterCommaBreaks = after.lines.slice(0, -1).filter((l) => l.endsWith('、')).length;
+          const beforeCommaBreaks = before.lines.slice(0, -1).filter((l) => l.endsWith('、')).length;
+          if (afterCommaBreaks > beforeCommaBreaks) {
+            improved += 1;
+            // 孤立行（最終行が4文字以下）の調整（ルール1）が働いた例は、その規則の結果なので、ここでは数えない
+            const orphanFixed = visible(before.lines[before.lines.length - 1]) <= 4;
+            if (!orphanFixed && after.lines.some((l) => visible(l) < 5 && l !== after.lines[after.lines.length - 1])) brokenShort += 1;
+          }
+        }
+      }
+    }
+    check(`読点の規則: 行数は増えない・幅と禁則を守る（${total}通り）`, more === 0 && bad.length === 0, `行が増えた ${more} 件 / ${bad.slice(0, 2).join(' / ')}`);
+    check('読点の規則: 読点のあとで折れる行が増えた例がある（規則が働いている）。そのとき5文字未満の途中の行はできない', improved > 0 && brokenShort === 0, `改善 ${improved} 件 / 短すぎる行 ${brokenShort} 件`);
   }
 
   // ── ⑩ escWithWbr の出力が、変更前（HEAD）から変わらない ────────────────
