@@ -441,6 +441,7 @@ test('_redirects / _headers / admin.html / 旧ファイルの削除（Phase 7 �
     assert(m, `${p} の noindex`);
   }
   assert(/^\/admin\.html\s*\n\s+X-Robots-Tag: noindex, nofollow/m.test(headers), '既存の /admin.html の noindex は残す');
+  assert(/^\/admin\s*\n\s+X-Robots-Tag: noindex, nofollow/m.test(headers), '/admin（拡張子なし）にも noindex');
   assert(/^\/\*\s*\n\s+X-Frame-Options/m.test(headers), '全体のヘッダーは変更なし');
   const admin = read('admin.html');
   assert(admin.includes('href="/admin-sns"') && !admin.includes('/admin-instagram'), 'admin.html のリンク');
