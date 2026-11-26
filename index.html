@@ -23,6 +23,7 @@
         href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <script src="book-tilt.js" defer></script>
 </head>
 
 <body>
@@ -64,8 +65,10 @@
                 <div class="book-visual">
                     <div class="book-glow"></div>
                     <div class="book-cover-wrapper">
-                        <img id="home-book-cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
-                            alt="" class="book-cover">
+                        <div class="book-tilt book-tilt--hero"><div class="book-tilt__inner">
+                            <img id="home-book-cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
+                                alt="" class="book-cover" width="300" height="450"><span class="book-tilt__gloss" aria-hidden="true"></span>
+                        </div></div>
                         <span class="book-open-hint" id="home-book-open-hint" aria-hidden="true" hidden><span class="hint-touch">タップして読む</span><span class="hint-mouse">クリックして読む</span></span>
                         <div class="book-shadow"></div>
                     </div>

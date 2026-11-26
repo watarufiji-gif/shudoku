@@ -1375,7 +1375,19 @@ function renderArchiveItems(container, books, options = {}) {
             <p class="archive-author">${escapeHtml(author)}</p>
         `;
 
-        link.appendChild(img);
+        // 表紙の3D演出（book-tilt.js）：外枠 > 回る要素 > 画像・光沢
+        const tilt = document.createElement('div');
+        tilt.className = 'book-tilt book-tilt--card';
+        const tiltInner = document.createElement('div');
+        tiltInner.className = 'book-tilt__inner';
+        const gloss = document.createElement('span');
+        gloss.className = 'book-tilt__gloss';
+        gloss.setAttribute('aria-hidden', 'true');
+        tiltInner.appendChild(img);
+        tiltInner.appendChild(gloss);
+        tilt.appendChild(tiltInner);
+
+        link.appendChild(tilt);
         link.appendChild(info);
         container.appendChild(link);
     });

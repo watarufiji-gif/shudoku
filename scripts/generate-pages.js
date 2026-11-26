@@ -199,6 +199,7 @@ ${jsonLd}
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="/book-tilt.js" defer></script>
 </head>
 <body>
   <!-- ナビゲーション -->
@@ -237,7 +238,7 @@ ${jsonLd}
         <div class="book-visual">
           <div class="book-cover-wrapper">
             ${resolvedCoverUrl
-              ? `<img src="${esc(resolvedCoverUrl)}" alt="${esc(title)}の表紙" class="book-cover${description ? ' is-reader-trigger' : ''}" loading="lazy">`
+              ? `<div class="book-tilt book-tilt--hero"><div class="book-tilt__inner"><img src="${esc(resolvedCoverUrl)}" alt="${esc(title)}の表紙" class="book-cover${description ? ' is-reader-trigger' : ''}" width="300" height="450" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>`
               : `<div class="book-cover" style="background:var(--color-bg-accent);display:flex;align-items:center;justify-content:center;"><span style="font-size:3rem;opacity:.3;">📖</span></div>`
             }
             ${description ? `<span class="book-open-hint" aria-hidden="true"><span class="hint-touch">タップして読む</span><span class="hint-mouse">クリックして読む</span></span>` : ''}
@@ -390,8 +391,7 @@ function archiveHtml(books) {
           <div style="display:flex;gap:16px;padding:16px;">
             <div style="flex-shrink:0;">
               ${coverUrl
-                ? `<img src="${esc(coverUrl)}" alt="${esc(title)}の表紙" loading="lazy"
-                       style="width:64px;height:92px;object-fit:cover;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.15);">`
+                ? `<div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="${esc(coverUrl)}" alt="${esc(title)}の表紙" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>`
                 : `<div style="width:64px;height:92px;background:var(--color-bg-accent);border-radius:3px;display:flex;align-items:center;justify-content:center;"><span style="font-size:1.5rem;opacity:.3;">📖</span></div>`
               }
             </div>
@@ -432,6 +432,7 @@ function archiveHtml(books) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="/book-tilt.js" defer></script>
   <style>
     .archive-filter-btn {
       padding: 7px 18px;

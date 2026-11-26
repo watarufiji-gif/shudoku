@@ -368,10 +368,6 @@ body {
     transition: transform var(--transition-slow);
 }
 
-.book-cover:hover {
-    transform: rotateY(-5deg) scale(1.02);
-}
-
 .book-shadow {
     position: absolute;
     bottom: -20px;
@@ -1666,17 +1662,7 @@ body {
     display: block;
 }
 
-/* ホバー（マウス環境のみ）：書影をわずかに浮き上がらせる */
-@media (hover: hover) {
-    .book-cover.is-reader-trigger {
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .book-cover.is-reader-trigger:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 24px 64px rgba(44, 40, 36, 0.2);
-    }
-}
+/* ホバーの動きは .book-tilt（book-tilt.js）が担当する。img には transform をかけない */
 
 .book-cover.is-reader-trigger:focus-visible {
     outline: 2px solid var(--color-gold);
@@ -1828,4 +1814,241 @@ body {
 
 .book-swipe-hint.is-fading {
     opacity: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   book-tilt：カバー画像の「少しだけ回る」3D演出（book-tilt.js と対）
+   構造:  .book-tilt（外枠・イベントを受ける・回さない）
+            └ .book-tilt__inner（実際に回る）
+                 ├ img（表紙。切り抜かない）
+                 └ .book-tilt__gloss（光沢）
+   調整は、下の :root の数値だけでできる（角度・時間・光沢・影）。
+   アニメーションさせるのは transform と opacity だけ。
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+    --tilt-perspective: 900px;       /* 外枠の遠近感 */
+    --tilt-radius: 3px;              /* 角の丸み（本の角程度） */
+    --tilt-spine-width: 3px;         /* 背表紙の帯の幅 */
+    --tilt-spine-color: rgba(0, 0, 0, 0.45); /* 背表紙の濃い側の色 */
+
+    /* PC（カーソル追従） */
+    --tilt-pc-rotate-y: 8deg;        /* 左右の最大角 */
+    --tilt-pc-rotate-x: 5deg;        /* 上下の最大角 */
+    --tilt-pc-scale: 1.03;           /* 乗せたときの拡大 */
+    --tilt-pc-lift: 10px;            /* 手前に浮く量（translateZ） */
+    --tilt-pc-lerp: 0.12;            /* 追いつく速さ（小さいほど、ぬるっと） */
+    --tilt-release-duration: 600ms;  /* 離したときに戻る時間（少し行き過ぎて戻る） */
+    --tilt-focus-rotate-y: -6deg;    /* キーボードフォーカス時の固定角 */
+
+    /* スマホ・タブレット（スクロール連動：一覧のカード） */
+    --tilt-scroll-rotate-y: 5deg;    /* 画面の上下端での最大角 */
+    --tilt-scroll-rotate-x: 2deg;
+
+    /* スマホ・タブレット（詳細のメイン表紙：表示されたとき一度だけ） */
+    --tilt-intro-from: -14deg;       /* 開始角（0deg に戻る） */
+    --tilt-intro-duration: 900ms;
+    --tilt-intro-easing: cubic-bezier(0.34, 1.56, 0.64, 1); /* わずかに行き過ぎて戻る */
+
+    /* タップ */
+    --tilt-tap-scale: 0.97;
+    --tilt-tap-duration: 120ms;
+
+    /* 読み込み後のフェードイン */
+    --tilt-fade-duration: 300ms;
+
+    /* 光沢（白いハイライト） */
+    --tilt-gloss-opacity: 0.12;      /* 最大の不透明度 */
+    --tilt-gloss-shift: 25;          /* ハイライトの動く幅（%） */
+
+    /* 影（光が上から当たっている想定。傾くと、逆方向にずれて深くなる） */
+    --tilt-shadow-rest: 0 6px 18px rgba(44, 40, 36, 0.16), 0 1px 3px rgba(44, 40, 36, 0.12);
+    --tilt-shadow-deep: 0 18px 36px rgba(44, 40, 36, 0.30), 0 6px 12px rgba(44, 40, 36, 0.18);
+    --tilt-shadow-shift: 10;         /* 影のずれる量（px） */
+}
+
+.book-tilt {
+    position: relative;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    perspective: var(--tilt-perspective);
+    border-radius: var(--tilt-radius);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--tilt-tap-duration) ease-out;
+}
+
+.book-tilt__inner {
+    position: relative;
+    display: block;
+    isolation: isolate;
+    transform-style: preserve-3d;
+    border-radius: var(--tilt-radius);
+    box-shadow: var(--tilt-shadow-rest);
+    opacity: 0;
+    /* JS が動かなくても、4秒後には必ず表示する */
+    animation: book-tilt-failsafe 0.01s 4s forwards;
+}
+
+@keyframes book-tilt-failsafe {
+    to { opacity: 1; }
+}
+
+/* 画像が読み込まれるまでは動かさず、読み込み後にフェードイン */
+.book-tilt.is-ready .book-tilt__inner {
+    opacity: 1;
+    animation: none;
+    transition: opacity var(--tilt-fade-duration) ease;
+}
+
+.book-tilt__inner.is-moving {
+    will-change: transform;
+}
+
+.book-tilt__inner > img {
+    display: block;
+    border-radius: inherit;
+}
+
+/* 既存の .book-cover / .archive-cover が持っていた影・角・動きは、.book-tilt__inner 側に移した */
+.book-tilt__inner > .book-cover {
+    box-shadow: none;
+    border-radius: inherit;
+    transition: none;
+    transform: none;
+}
+
+/* 読み込み前（1×1 のダミー画像）でも、2:3 の枠を確保してレイアウトのずれ（CLS）を防ぐ */
+.book-tilt__inner > img[src^="data:"] {
+    aspect-ratio: 2 / 3;
+}
+
+/* 背表紙：左端の濃いグラデーション帯 */
+.book-tilt__inner::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--tilt-spine-width);
+    z-index: 2;
+    border-radius: var(--tilt-radius) 0 0 var(--tilt-radius);
+    background: linear-gradient(90deg, var(--tilt-spine-color), rgba(0, 0, 0, 0.16) 55%, rgba(0, 0, 0, 0));
+    pointer-events: none;
+}
+
+/* 深い影（傾くと、逆方向にずれて濃くなる。transform と opacity だけで動かす） */
+.book-tilt__inner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--tilt-radius);
+    box-shadow: var(--tilt-shadow-deep);
+    opacity: var(--tilt-so, 0);
+    transform: translate3d(var(--tilt-sx, 0px), var(--tilt-sy, 0px), 0);
+    pointer-events: none;
+}
+
+/* 光沢：クリップ用の枠の中で、大きなハイライトを transform で動かす */
+.book-tilt__gloss {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    mix-blend-mode: soft-light;
+    opacity: var(--tilt-go, 0.5);
+}
+
+.book-tilt__gloss::before {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0) 45%);
+    opacity: var(--tilt-gloss-opacity);
+    transform: translate3d(var(--tilt-gx, 0%), var(--tilt-gy, 0%), 0);
+}
+
+/* フォーカスリングは、回らない外枠に付ける */
+.book-tilt:has(:focus-visible) {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 4px;
+}
+
+@supports selector(:has(*)) {
+    .book-tilt__inner > img:focus-visible {
+        outline: none;
+    }
+}
+
+/* スマホ・タブレット：詳細のメイン表紙は、表示されたとき一度だけ回る */
+@keyframes book-tilt-intro {
+    from { transform: rotateY(var(--tilt-intro-from)); }
+    to   { transform: rotateY(0deg); }
+}
+
+.book-tilt.is-ready .book-tilt__inner.is-intro {
+    animation: book-tilt-intro var(--tilt-intro-duration) var(--tilt-intro-easing) both;
+}
+
+/* タップの手応え（外枠か、外枠を包むリンクを押している間） */
+@media (hover: none) {
+    .book-tilt:active,
+    a:active .book-tilt {
+        transform: scale(var(--tilt-tap-scale));
+    }
+}
+
+/* 一覧のカード（トップ・バックナンバー） */
+.archive-item .book-tilt {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    height: 200px;
+    padding: var(--space-lg);
+    box-sizing: border-box;
+    background: var(--color-bg);
+    border-radius: 0;
+}
+
+.archive-item .book-tilt__inner {
+    height: 100%;
+}
+
+.archive-item .book-tilt__inner > .archive-cover {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    padding: 0;
+    background: none;
+    object-fit: contain;
+}
+
+.archive-card .book-tilt__inner > img {
+    width: 64px;
+    height: 92px;
+    object-fit: contain;
+}
+
+/* 視差効果を減らす：回転・スクロール連動・登場・フェードを止める（影とタップの反応だけ残す） */
+@media (prefers-reduced-motion: reduce) {
+    .book-tilt__inner {
+        opacity: 1;
+        animation: none;
+        transform: none !important;
+        transition: none;
+    }
+
+    .book-tilt.is-ready .book-tilt__inner {
+        transition: none;
+    }
+
+    .book-tilt.is-ready .book-tilt__inner.is-intro {
+        animation: none;
+    }
+
+    .book-tilt__inner::after {
+        opacity: 0 !important;
+    }
 }
