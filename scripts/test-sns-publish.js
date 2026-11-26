@@ -27,6 +27,7 @@ const ENV_KEYS = ['SNS_DRY_RUN', 'ADMIN_PASSWORD', 'INTERNAL_FUNCTION_SECRET', '
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 function resetEnv(extra = {}) {
   for (const k of ENV_KEYS) delete process.env[k];
+  process.env.IG_USER_ID = 'IG-TEST'; // 既定は「Instagram に接続済み」。未接続の検証は、各テストで消す
   Object.assign(process.env, extra);
 }
 const assert = (c, m) => { if (!c) throw new Error(m || '期待と違います'); };
@@ -61,8 +62,11 @@ function validPost(over = {}) {
     updated_at: '2026-11-21T00:00:00.000Z', ...over,
   };
 }
-function seed({ post = {}, pubs = [] } = {}) {
+function seed({ post = {}, pubs = [], igToken = true } = {}) {
   const sb = fakeSupabase();
+  // 偽のトークン（接続済みの状態）。igToken:false なら Instagram は未接続
+  if (igToken) sb._db.app_settings.push({ key: 'ig_access_token', value: 'FAKE-IG-TOKEN', updated_at: '2026-11-01T00:00:00.000Z' });
+  sb._db.app_settings.push({ key: 'threads_access_token', value: 'FAKE-TH-TOKEN', updated_at: '2026-11-01T00:00:00.000Z' });
   sb._db.sns_posts.push(validPost(post));
   pubs.forEach((p, i) => sb._db.sns_publications.push({ id: `pub-${i + 1}`, post_id: 'post-1', platform: 'instagram', status: 'scheduled', attempts: 0, container_id: null, external_id: null, permalink: null, error_message: null, scheduled_at: iso('2026-11-21T03:00:00Z'), created_at: '2026-11-21T00:00:00.000Z', updated_at: '2026-11-21T00:00:00.000Z', ...p }));
   return sb;
@@ -396,6 +400,56 @@ test('resolve_as_published: 確認の文言・上限の失敗だけ・投稿のU
   assert(r.body.status === 'published' && row.status === 'published' && row.permalink === 'https://www.instagram.com/p/ABC123/' && row.error_message === null && row.published_at, JSON.stringify(row));
   void calls0;
   await assertHttp(() => run(sb, 'resolve_as_published', body(), { deps }), 409, '上限に達した', '二度目は閉じられない: ');
+});
+
+// ═══ Instagram が未接続のときは、予約の行を作らない ═══════════════════════════
+const IG_MSG = 'Instagram はまだ接続されていません。設定タブで接続してから予約してください。';
+test('Instagram 未接続（トークン無し／IG_USER_ID 無し）: schedule も publish_now も 409。行を作らず、起動もしない。SNS_DRY_RUN でも同じ。Threads は変わらない', async () => {
+  for (const dry of [undefined, 'true']) {
+    for (const [label, igToken, igUser] of [['トークン無し', false, 'IG-TEST'], ['IG_USER_ID 無し', true, null], ['両方無し', false, null]]) {
+      resetEnv(dry ? { SNS_DRY_RUN: dry } : {});
+      if (!igUser) delete process.env.IG_USER_ID;
+      const { deps, calls } = adminDeps();
+      const sb = seed({ post: { status: 'approved' }, igToken });
+      const tag = `${label}／DRY_RUN=${dry}: `;
+      const e1 = await assertHttp(() => run(sb, 'schedule', { post_id: 'post-1', platform: 'instagram' }, { deps }), 409, IG_MSG, tag);
+      assert(e1.message === IG_MSG, `文言が違います: ${e1.message}`);
+      await assertHttp(() => run(sb, 'publish_now', { post_id: 'post-1', platform: 'instagram', confirm: true }, { deps }), 409, IG_MSG, tag);
+      assert(sb._db.sns_publications.length === 0 && calls.internal.length === 0, `${tag}行を作った／起動した`);
+      assert(!IG_MSG.includes('制限'), 'アカウント制限の話は書かない');
+      // Threads は、Instagram の接続とは関係なく動く
+      const t = await run(sb, 'schedule', { post_id: 'post-1', platform: 'threads' }, { deps });
+      assert(t.body.ok === true && sb._db.sns_publications.length === 1 && sb._db.sns_publications[0].platform === 'threads', `${tag}Threads が動きません`);
+    }
+  }
+});
+
+test('settings_status: Instagram の ready は「トークンあり かつ IG_USER_ID あり」。Threads は常に ready。値は出さない', async () => {
+  const st = async (opts, env) => { resetEnv(env); if (env === null) delete process.env.IG_USER_ID; return (await run(seed(opts), 'settings_status', {})).body.tokens; };
+  let t = await st({}, {});
+  assert(t.instagram.ready === true && t.instagram.not_ready_message === null && t.threads.ready === true, JSON.stringify(t));
+  t = await st({ igToken: false }, {});
+  assert(t.instagram.ready === false && t.instagram.not_ready_message === IG_MSG && t.threads.ready === true, JSON.stringify(t));
+  t = await st({}, null);
+  assert(t.instagram.ready === false && t.instagram.not_ready_message === IG_MSG, JSON.stringify(t));
+  assert(!JSON.stringify(t).includes('FAKE-IG-TOKEN') && !JSON.stringify(t).includes('IG-TEST'), '値が出ています');
+});
+
+test('わざと壊して検出: 未接続のガードを外すと、上の検査が失敗する（検査が空振りしていない）', async () => {
+  const read = lib('sns-admin-read.js');
+  const original = read.platformReady;
+  read.platformReady = () => ({ ready: true, message: null }); // ガードを外した状態
+  try {
+    resetEnv({});
+    delete process.env.IG_USER_ID;
+    const { deps } = adminDeps();
+    const sb = seed({ post: { status: 'approved' }, igToken: false });
+    let blocked = false;
+    try { await run(sb, 'schedule', { post_id: 'post-1', platform: 'instagram' }, { deps }); } catch (e) { blocked = e.status === 409 && e.message === IG_MSG; }
+    assert(!blocked && sb._db.sns_publications.length === 1, 'ガードを外したのに、拒否されています（検査が効いていません）');
+  } finally {
+    read.platformReady = original;
+  }
 });
 
 // ═══ 入口（sns-admin / sns-publish-background / sns-render-background）══════════

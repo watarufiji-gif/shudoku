@@ -290,7 +290,7 @@ test('settings_status: トークンの有無・有効期限・残り日数・最
   const { body } = await run(sb, 'settings_status', {});
   assert(body.tokens.instagram.set === true && body.tokens.instagram.days_left === 41 && body.tokens.threads.days_left === 9, JSON.stringify(body.tokens));
   assert(body.tokens.instagram.updated_at === ago(19) && body.tokens.threads.expires_at === iso(NOW.getTime() + 9.2 * DAY), '日時');
-  assertEq(Object.keys(body.tokens.instagram).sort(), ['days_left', 'expires_at', 'set', 'updated_at'], '項目');
+  assertEq(Object.keys(body.tokens.instagram).sort(), ['days_left', 'expires_at', 'not_ready_message', 'ready', 'set', 'updated_at'], '項目');
   const text = JSON.stringify(body);
   assert(!text.includes(IG_TOKEN) && !text.includes(TH_TOKEN), 'トークンの値が出ています');
   const none = (await run(seed(), 'settings_status', {})).body.tokens;

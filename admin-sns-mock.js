@@ -106,8 +106,8 @@
   const settings = {
     alerts: [],
     tokens: {
-      instagram: { set: true, expires_at: iso(NOW + tokenDays.instagram * D), days_left: tokenDays.instagram, updated_at: iso(NOW - 19 * D) },
-      threads: { set: true, expires_at: iso(NOW + tokenDays.threads * D), days_left: tokenDays.threads, updated_at: iso(NOW - 51 * D) },
+      instagram: { set: true, ready: true, not_ready_message: null, expires_at: iso(NOW + tokenDays.instagram * D), days_left: tokenDays.instagram, updated_at: iso(NOW - 19 * D) },
+      threads: { set: true, ready: true, not_ready_message: null, expires_at: iso(NOW + tokenDays.threads * D), days_left: tokenDays.threads, updated_at: iso(NOW - 51 * D) },
     },
   };
 

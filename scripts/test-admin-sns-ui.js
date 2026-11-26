@@ -134,6 +134,19 @@ const check = (name, cond, detail) => results.push({ name, ok: Boolean(cond), de
     await page.waitForSelector('[data-post="post-1"] .plat');
     check('承認すると、媒体ごとの予約の欄が出る', (await card.locator('.plat').count()) === 2 && sb._db.sns_posts.find((p) => p.id === 'post-1').status === 'approved');
 
+    // ── Instagram が未接続のとき（トークン無し・IG_USER_ID 無し）は、予約の行を作れない ──
+    const igPlat = card.locator('.plat[data-platform="instagram"]');
+    const IG_MSG = 'Instagram はまだ接続されていません。設定タブで接続してから予約してください。';
+    check('Instagram 未接続: 「予約する」「今すぐ投稿」が無効で、同じ文言が出る。Threads のボタンは有効',
+      (await igPlat.locator('[data-act="schedule"]').isDisabled()) && (await igPlat.locator('[data-act="publish-now"]').isDisabled()) &&
+      (await igPlat.locator('[data-not-ready="instagram"]').innerText()).trim() === IG_MSG &&
+      (await card.locator('.plat[data-platform="threads"] [data-act="schedule"]').isEnabled()) && (await card.locator('.plat[data-platform="threads"] [data-not-ready]').count()) === 0);
+    const igApi = await page.evaluate(async (pw) => {
+      const r = await fetch('/.netlify/functions/sns-admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pw }, body: JSON.stringify({ action: 'schedule', post_id: 'post-1', platform: 'instagram' }) });
+      return { status: r.status, body: await r.json() };
+    }, 'pw-admin');
+    check('Instagram 未接続: 画面を通さずサーバーに直接頼んでも 409 で、公開の行ができない', igApi.status === 409 && igApi.body.error === IG_MSG && !sb._db.sns_publications.some((p) => p.post_id === 'post-1' && p.platform === 'instagram'), JSON.stringify(igApi));
+
     // ── 予約・取り消し・今すぐ投稿 ──
     const thPlat = card.locator('.plat[data-platform="threads"]');
     const dt = thPlat.locator('input[data-sched]');

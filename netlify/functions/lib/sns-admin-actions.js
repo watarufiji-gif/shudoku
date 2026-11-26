@@ -19,6 +19,7 @@ const books = require('./books');
 const notify = require('./notify');
 const internal = require('./internal');
 const adminRead = require('./sns-admin-read');
+const tokens = require('./tokens');
 const instagramClient = require('./instagram');
 const threadsClient = require('./threads');
 
@@ -378,6 +379,9 @@ function validatePermalink(value, platform) {
 async function upsertScheduled({ supabase, now, postId, platform, scheduledAt }) {
   const post = await loadPost(supabase, postId);
   assertReadyFor(post, platform);
+  // 接続されていない媒体（Instagram のトークンか IG_USER_ID が無い）は、予約の行を作らない（SNS_DRY_RUN のときも同じ）
+  const conn = adminRead.platformReady(platform, await tokens.getTokenRecord(supabase, platform, now));
+  if (!conn.ready) throw conflict(conn.message);
 
   const { data: existing, error: readErr } = await supabase.from('sns_publications').select('*').eq('post_id', post.id).eq('platform', platform).maybeSingle();
   if (readErr) throw new Error(`公開情報を読み込めませんでした: ${readErr.message}`);

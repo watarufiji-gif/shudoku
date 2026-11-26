@@ -217,12 +217,28 @@ async function buildSummary({ supabase, rows, start, now }) {
 
 // ── 設定・接続テスト ────────────────────────────────────────────────────────
 
+const INSTAGRAM_NOT_CONNECTED = 'Instagram はまだ接続されていません。設定タブで接続してから予約してください。';
+
+/**
+ * 予約・今すぐ投稿に使えるか。Instagram は「ig_access_token が app_settings にある」かつ「IG_USER_ID がある」ときだけ使える
+ * （SNS_DRY_RUN のときも同じ）。Threads の動きは変えない（常に true）。
+ * 戻り値: { ready, message }。トークンの値は返さない。
+ */
+function platformReady(platform, rec, env = process.env) {
+  if (platform !== 'instagram') return { ready: true, message: null };
+  const ready = Boolean(rec && rec.token) && Boolean(String(env.IG_USER_ID || '').trim());
+  return { ready, message: ready ? null : INSTAGRAM_NOT_CONNECTED };
+}
+
 async function settingsStatus({ supabase, now }) {
   const out = {};
   for (const platform of PLATFORMS) {
     const rec = await tokens.getTokenRecord(supabase, platform, now);
+    const r = platformReady(platform, rec);
     out[platform] = {
       set: Boolean(rec.token),
+      ready: r.ready,
+      not_ready_message: r.message,
       expires_at: rec.expiresAt,
       days_left: rec.daysLeft,
       updated_at: rec.storedAt,
@@ -257,4 +273,4 @@ const readActions = {
   connection_test: connectionTest,
 };
 
-module.exports = { readActions, READ_ACTIONS: Object.keys(readActions), isStuck, periodStart, loadAlerts, instagram, threads };
+module.exports = { platformReady, INSTAGRAM_NOT_CONNECTED, readActions, READ_ACTIONS: Object.keys(readActions), isStuck, periodStart, loadAlerts, instagram, threads };

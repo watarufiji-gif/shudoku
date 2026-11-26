@@ -244,6 +244,8 @@
   // ── タブ1：下書き ──────────────────────────────────────────────────────────
   async function loadDrafts() {
     const data = await api('list_drafts', { include_test: state.showTest });
+    // 媒体ごとの接続状態（Instagram が未接続なら、予約ボタンを無効にする）。取れなくても、下書きは出す
+    try { state.settings = await api('settings_status', {}); } catch (e) { if (e.status === 401) throw e; }
     state.posts = data.posts || [];
     setAlerts(data.alerts);
     state.loaded.drafts = true;
@@ -409,12 +411,16 @@
     let head = '<b>' + label + '</b>';
     let body = '';
     const status = pub ? pub.status : null;
+    const st = state.settings && state.settings.tokens && state.settings.tokens[platform];
+    const notReady = st && st.ready === false ? (st.not_ready_message || '') : '';
+    if (notReady) blocked = true;
+    const noteHtml = notReady ? '<div class="msg red" style="flex:1 1 100%" data-not-ready="' + platform + '">' + esc(notReady) + '</div>' : '';
     const sched = () => {
       const v = (keep && keep[key]) || state.sched[key] || defaultSchedule(new Date());
       return '<div class="field when" style="margin:0"><label for="s-' + esc(key) + '"><span>予約する日時（日本時間）</span></label>' +
         '<input type="datetime-local" id="s-' + esc(key) + '" data-sched="' + esc(key) + '" value="' + esc(v) + '" min="' + nowJstInput() + '"></div>' +
         '<button class="btn primary big" data-act="schedule" data-post="' + esc(post.id) + '" data-platform="' + platform + '"' + (blocked ? ' disabled' : '') + '>予約する</button>' +
-        '<button class="btn danger big" data-act="publish-now" data-post="' + esc(post.id) + '" data-platform="' + platform + '"' + (blocked ? ' disabled' : '') + '>今すぐ投稿</button>';
+        '<button class="btn danger big" data-act="publish-now" data-post="' + esc(post.id) + '" data-platform="' + platform + '"' + (blocked ? ' disabled' : '') + '>今すぐ投稿</button>' + noteHtml;
     };
     if (!pub || status === 'canceled') {
       head += status === 'canceled' ? ' <span class="badge canceled">予約を取り消しました</span>' : ' <span class="badge">未予約</span>';
