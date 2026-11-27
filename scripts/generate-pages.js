@@ -238,7 +238,7 @@ ${jsonLd}
         <div class="book-visual">
           <div class="book-cover-wrapper">
             ${resolvedCoverUrl
-              ? `<div class="book-tilt book-tilt--hero"><div class="book-tilt__inner"><img src="${esc(resolvedCoverUrl)}" alt="${esc(title)}の表紙" class="book-cover${description ? ' is-reader-trigger' : ''}" width="300" height="450" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>`
+              ? `<div class="book-tilt book-tilt--hero"><div class="book-tilt__inner"><img src="${esc(resolvedCoverUrl)}" alt="${esc(title)}の表紙" class="book-cover${description ? ' is-reader-trigger' : ''}" width="300" height="450" fetchpriority="high"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>`
               : `<div class="book-cover" style="background:var(--color-bg-accent);display:flex;align-items:center;justify-content:center;"><span style="font-size:3rem;opacity:.3;">📖</span></div>`
             }
             ${description ? `<span class="book-open-hint" aria-hidden="true"><span class="hint-touch">タップして読む</span><span class="hint-mouse">クリックして読む</span></span>` : ''}

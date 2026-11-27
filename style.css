@@ -1884,20 +1884,13 @@ body {
     transform-style: preserve-3d;
     border-radius: var(--tilt-radius);
     box-shadow: var(--tilt-shadow-rest);
-    opacity: 0;
-    /* JS が動かなくても、4秒後には必ず表示する */
-    animation: book-tilt-failsafe 0.01s 4s forwards;
-}
-
-@keyframes book-tilt-failsafe {
-    to { opacity: 1; }
-}
-
-/* 画像が読み込まれるまでは動かさず、読み込み後にフェードイン */
-.book-tilt.is-ready .book-tilt__inner {
-    opacity: 1;
-    animation: none;
+    opacity: 1; /* 表紙は、最初から見える（LCP のため。JS が無くても隠れない） */
     transition: opacity var(--tilt-fade-duration) ease;
+}
+
+/* JS が動いた時点で、画像がまだ読み込まれていないときだけ付く。読み込み後に外れて、フェードインする */
+.book-tilt.is-loading .book-tilt__inner {
+    opacity: 0;
 }
 
 .book-tilt__inner.is-moving {
@@ -1917,9 +1910,24 @@ body {
     transform: none;
 }
 
-/* 読み込み前（1×1 のダミー画像）でも、2:3 の枠を確保してレイアウトのずれ（CLS）を防ぐ */
-.book-tilt__inner > img[src^="data:"] {
+/* 回る要素を、表示中の画像とちょうど同じ大きさにする（影・背表紙・光沢が、画像の端に揃う）。
+   width/height 属性は、読み込み前の枠（縦横比）の確保にだけ使い、表示サイズは画像の縦横比で決める */
+.book-tilt__inner > .book-cover {
+    width: auto;
+    height: auto;
+}
+
+/* 読み込み前（1×1 のダミー画像・読み込み中の画像）でも、2:3 の枠を確保してレイアウトのずれ（CLS）を防ぐ。
+   ダミー画像のあいだは隠さない（.is-loading が付くのは、本物の画像を読み込み始めてから） */
+.book-tilt__inner > img[src^="data:"],
+.book-tilt.is-loading .book-tilt__inner > img {
     aspect-ratio: 2 / 3;
+    height: auto;
+}
+
+.book-tilt__inner > .book-cover[src^="data:"],
+.book-tilt.is-loading .book-tilt__inner > .book-cover {
+    width: 100vw; /* .book-cover の max-width（280 / 300 / 200px）で頭打ちになる */
 }
 
 /* 背表紙：左端の濃いグラデーション帯 */
@@ -1988,7 +1996,7 @@ body {
     to   { transform: rotateY(0deg); }
 }
 
-.book-tilt.is-ready .book-tilt__inner.is-intro {
+.book-tilt__inner.is-intro {
     animation: book-tilt-intro var(--tilt-intro-duration) var(--tilt-intro-easing) both;
 }
 
@@ -2000,9 +2008,10 @@ body {
     }
 }
 
-/* 一覧のカード（トップ・バックナンバー） */
+/* 一覧のカード（トップの「過去の本」）：枠は固定、中身は中央。回る要素は表示中の画像と同じ大きさ */
 .archive-item .book-tilt {
     display: flex;
+    align-items: center;
     justify-content: center;
     width: 100%;
     height: 200px;
@@ -2013,38 +2022,63 @@ body {
 }
 
 .archive-item .book-tilt__inner {
-    height: 100%;
+    flex: none;
+    max-width: 100%;
 }
 
 .archive-item .book-tilt__inner > .archive-cover {
+    display: block;
     width: auto;
-    height: 100%;
+    height: auto;
     max-width: 100%;
+    max-height: calc(200px - var(--space-lg) * 2);
     padding: 0;
     background: none;
     object-fit: contain;
 }
 
-.archive-card .book-tilt__inner > img {
+.archive-item .book-tilt__inner > .archive-cover[src^="data:"],
+.archive-item .book-tilt.is-loading .book-tilt__inner > .archive-cover {
+    width: 90px;
+}
+
+/* バックナンバー一覧のカード：64×92 の固定枠。中身は中央に置く */
+.archive-card .book-tilt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 64px;
     height: 92px;
+}
+
+.archive-card .book-tilt__inner {
+    flex: none;
+}
+
+.archive-card .book-tilt__inner > img {
+    width: auto;
+    height: auto;
+    max-width: 64px;
+    max-height: 92px;
     object-fit: contain;
+}
+
+.archive-card .book-tilt.is-loading .book-tilt__inner > img {
+    width: 61px; /* 読み込み中は、2:3 の枠（92px の高さ）を確保する */
 }
 
 /* 視差効果を減らす：回転・スクロール連動・登場・フェードを止める（影とタップの反応だけ残す） */
 @media (prefers-reduced-motion: reduce) {
     .book-tilt__inner {
-        opacity: 1;
-        animation: none;
         transform: none !important;
         transition: none;
     }
 
-    .book-tilt.is-ready .book-tilt__inner {
-        transition: none;
+    .book-tilt.is-loading .book-tilt__inner {
+        opacity: 1;
     }
 
-    .book-tilt.is-ready .book-tilt__inner.is-intro {
+    .book-tilt__inner.is-intro {
         animation: none;
     }
 

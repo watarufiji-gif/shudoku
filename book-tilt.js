@@ -90,10 +90,23 @@
     if (s.kind === 'card') cardObserver.observe(el);
     else heroObserver.observe(el);
     checkLoaded(img);
+    markLoading(s);
     return s;
   }
 
   // ── 画像の読み込み（読み込まれるまでは動かさない） ───────────────────────────
+  // 画像がまだ読み込まれていないときだけ、隠して、読み込み後にフェードインする。
+  // すでに読み込み済み（キャッシュなど）なら何もせず、すぐ表示する。1×1 のダミー画像は隠さない
+  function markLoading(s) {
+    var img = s.img;
+    if (s.ready || isPlaceholder(img)) return;
+    if (img.complete && img.naturalWidth === 0 && img.src) return; // 壊れた画像
+    s.el.classList.add('is-loading');
+  }
+  function isPlaceholder(img) {
+    // currentSrc は、新しい画像を読み込み終わるまで古い（ダミーの）ままなので、src 属性を見る
+    return /^data:/i.test(img.getAttribute('src') || '');
+  }
   function isLoaded(img) {
     return img.complete && img.naturalWidth > 0 && !/^data:/i.test(img.currentSrc || img.src || '');
   }
@@ -103,6 +116,7 @@
     if (!s || s.ready || !isLoaded(img)) return;
     s.ready = true;
     el.classList.add('is-ready');
+    el.classList.remove('is-loading');
     if (s.kind === 'card') scheduleScroll();
     else maybeIntro(s);
   }
@@ -113,7 +127,7 @@
     var img = e.target;
     if (!img || img.tagName !== 'IMG' || !img.closest) return;
     var el = img.closest('.book-tilt');
-    if (el) el.classList.add('is-ready'); // 壊れた画像は動かさず、そのまま見せる（s.ready は false のまま）
+    if (el) { el.classList.remove('is-loading'); el.classList.add('is-ready'); } // 壊れた画像は動かさず、そのまま見せる（s.ready は false のまま）
   }, true);
 
   // ── 描画 ─────────────────────────────────────────────────────────────────
@@ -411,6 +425,18 @@
   function init() {
     scan(document.body);
     watchReader();
+    // script.js が、ダミー画像を本物の画像に差し替えたとき（トップ）：読み込み中のあいだ隠し、読み込み後にフェードインする
+    if (window.MutationObserver) {
+      new MutationObserver(function (muts) {
+        muts.forEach(function (m) {
+          var el = m.target.closest && m.target.closest('.book-tilt');
+          var s = el && items.get(el);
+          if (!s || s.ready || m.target !== s.img) return;
+          checkLoaded(s.img);
+          markLoading(s);
+        });
+      }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['src'] });
+    }
     // script.js が後から作るカード（トップの「過去の本」）も拾う
     if (window.MutationObserver) {
       new MutationObserver(function (muts) {
