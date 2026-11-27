@@ -49,16 +49,37 @@ async function getToken(supabase, platform, now = new Date()) {
  * トークンの発行からの経過時間（Threads は発行から24時間以上たったものだけ更新できる）の目安に使う。
  */
 async function getTokenRecord(supabase, platform, now = new Date()) {
-  const k = keysFor(platform);
-  const { data, error } = await supabase.from('app_settings').select('value, updated_at').eq('key', k.token).maybeSingle();
+  const map = await getTokenRecords(supabase, [platform], now);
+  return map[platform];
+}
+
+/**
+ * 複数の媒体の getTokenRecord を、app_settings への問い合わせ1回でまとめて返す（{ instagram: rec, threads: rec }）。
+ * Supabase との往復が遅いので（関数 us-east-1 ←→ DB シドニー）、キーごとに問い合わせない。
+ */
+async function getTokenRecords(supabase, platforms = Object.keys(KEYS), now = new Date()) {
+  const keys = [];
+  for (const platform of platforms) {
+    const k = keysFor(platform);
+    keys.push(k.token, k.expiresAt);
+  }
+  const { data, error } = await supabase.from('app_settings').select('key, value, updated_at').in('key', keys);
   if (error) throw error;
-  const expiresAt = await getSetting(supabase, k.expiresAt);
-  return {
-    token: data && data.value ? data.value : null,
-    expiresAt: expiresAt || null,
-    daysLeft: daysUntil(expiresAt, now),
-    storedAt: data && data.updated_at ? data.updated_at : null,
-  };
+  const byKey = new Map((data || []).map((r) => [r.key, r]));
+  const out = {};
+  for (const platform of platforms) {
+    const k = keysFor(platform);
+    const t = byKey.get(k.token);
+    const e = byKey.get(k.expiresAt);
+    const expiresAt = e && e.value ? e.value : null;
+    out[platform] = {
+      token: t && t.value ? t.value : null,
+      expiresAt,
+      daysLeft: daysUntil(expiresAt, now),
+      storedAt: t && t.updated_at ? t.updated_at : null,
+    };
+  }
+  return out;
 }
 
 /** 投稿に使うトークンを返す。未設定・期限切れなら TokenError。 */
@@ -85,4 +106,4 @@ async function saveToken(supabase, platform, token, expiresAt) {
   if (expiresAt) await setSetting(supabase, k.expiresAt, new Date(expiresAt).toISOString());
 }
 
-module.exports = { KEYS, TokenError, daysUntil, getToken, getTokenRecord, requireToken, saveToken };
+module.exports = { KEYS, TokenError, daysUntil, getToken, getTokenRecord, getTokenRecords, requireToken, saveToken };

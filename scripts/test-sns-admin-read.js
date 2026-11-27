@@ -277,6 +277,63 @@ test('集計: 期間内の購読数（source_detail が instagram / threads 別�
   assertEq((await run(zero, 'list_publications', {})).body.summary.subscribers, { instagram: 0, threads: 0 }, '0');
 });
 
+// ═══ 速さ：Supabase・microCMS への問い合わせ回数（関数 us-east-1 ←→ DB シドニーで、1回の往復が約0.7秒かかる）═══
+/** supabase の from() を数える。表ごとの問い合わせ回数を返す。 */
+function counting(sb) {
+  const counts = {};
+  const orig = sb.from.bind(sb);
+  sb.from = (t) => { counts[t] = (counts[t] || 0) + 1; return orig(t); };
+  return counts;
+}
+
+test('速さ: settings_status は app_settings を1回で読む（4キー）。赤い帯の問い合わせと合わせても、表ごとの問い合わせは1回ずつ', async () => {
+  const sb = seed({ settings: [
+    { key: 'ig_access_token', value: 'SECRET-IG', updated_at: ago(2) }, { key: 'ig_access_token_expires_at', value: ago(-30) },
+    { key: 'threads_access_token', value: 'SECRET-TH', updated_at: ago(2) }, { key: 'threads_access_token_expires_at', value: ago(-30) },
+  ] });
+  const counts = counting(sb);
+  const { body } = await run(sb, 'settings_status', {});
+  assert(counts.app_settings === 1, `app_settings の問い合わせは1回のはず: ${counts.app_settings}`);
+  assert(counts.sns_publications === 1, `sns_publications は1回のはず: ${counts.sns_publications}`);
+  assert(body.tokens.threads.set === true && body.tokens.threads.days_left > 20 && body.tokens.instagram.set === true, '中身は変わらない');
+  assert(!JSON.stringify(body).includes('SECRET'), 'トークンの値を出さない');
+});
+
+test('速さ: list_drafts は、承認前の下書きが何件でも microCMS を1回、sns_posts / sns_publications も1回ずつ。別の本の下書きも、それぞれ正しい本で判定する', async () => {
+  const sb = seed({ posts: [
+    post({ id: 'a', book_slug: 'book-a' }), post({ id: 'b', book_slug: 'book-b', caption: makePlan().caption + '話題の一冊です。' }),
+    post({ id: 'c', book_slug: 'book-c' }), post({ id: 'd', book_slug: 'book-a' }),
+  ] });
+  const counts = counting(sb);
+  let calls = 0; let asked = null;
+  const books = { fetchBooksBySlugs: async (slugs) => { calls++; asked = slugs; return slugs.filter((x) => x !== 'book-c').map((x) => ({ ...BOOK, slug: x })); }, fetchBookBySlug: async () => { throw new Error('1冊ずつは呼ばない'); } };
+  const { body } = await run(sb, 'list_drafts', {}, { d: deps({ books }) });
+  assert(calls === 1, `microCMS は1回のはず: ${calls}`);
+  assertEq([...asked].sort(), ['book-a', 'book-b', 'book-c'], '重複する slug は1つにまとめる');
+  assert(counts.sns_posts === 1 && counts.sns_publications >= 1 && counts.sns_publications <= 2, `問い合わせ回数: ${JSON.stringify(counts)}`);
+  const byId = Object.fromEntries(body.posts.map((p) => [p.id, p]));
+  assert(byId.b.warnings.some((w) => w.message.includes('話題')), '禁止語の判定は変わらない');
+  assertEq(byId.c.warnings, [], 'microCMS に無い本は、題名だけで判定して止まらない');
+  // 承認前の下書きが無ければ、microCMS を呼ばない
+  calls = 0;
+  await run(seed({ posts: [post({ id: 'x', status: 'approved' })] }), 'list_drafts', {}, { d: deps({ books }) });
+  assert(calls === 0, '承認前の下書きが無いときは呼ばない');
+});
+
+test('速さ: 画面は、下書きと settings_status を同時に呼ぶ（Promise.all）', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'admin-sns.js'), 'utf8');
+  const m = src.match(/async function loadDrafts\(\) \{[\s\S]*?\n  \}/);
+  assert(m && /Promise\.all\(\[[\s\S]*list_drafts[\s\S]*settings_status[\s\S]*\]\)/.test(m[0]), 'loadDrafts が Promise.all で2つを呼ぶ');
+  assert(!/await api\('list_drafts'/.test(m[0]), '直列に呼ばない');
+});
+
+test('速さ: ログインは、パスワードの確認で取った下書き・接続状態を、そのまま最初の表示に使う（list_drafts を2回呼ばない）', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'admin-sns.js'), 'utf8');
+  const m = src.match(/async function attemptLogin[\s\S]*?\n  \}/);
+  assert(m && /state\.preload\s*=/.test(m[0]) && /Promise\.all/.test(m[0]), 'attemptLogin が2つを同時に取って state.preload に置く');
+  assert(/state\.preload/.test(src.match(/async function loadDrafts[\s\S]*?\n  \}/)[0]), 'loadDrafts が preload を使う');
+});
+
 // ═══ settings_status / connection_test ═════════════════════════════════════
 test('settings_status: トークンの有無・有効期限・残り日数・最終更新を返す。トークンの値は、どこにも含めない', async () => {
   const sb = seed({

@@ -105,6 +105,30 @@ async function publicationsOf(supabase, postId) {
   return data || [];
 }
 
+/**
+ * 下書きの一覧用：本のデータを、microCMS へ1回の問い合わせでまとめて取る（Map: book_slug||post.id → 本）。
+ * 取れない・見つからない下書きは、題名だけの代わりのデータにする（bookFor と同じ）。
+ */
+async function booksFor(posts, deps) {
+  const fallback = (post) => ({ title: post.book_title || post.source_title || '', author: '', quote: '' });
+  const slugs = [...new Set(posts.map((p) => p.book_slug).filter(Boolean))];
+  let found = new Map();
+  if (slugs.length) {
+    try {
+      if (typeof deps.books.fetchBooksBySlugs === 'function') {
+        found = new Map((await deps.books.fetchBooksBySlugs(slugs)).map((b) => [b.slug, b]));
+      } else {
+        // 一括取得が無い差し替え（テスト）では、slug ごとに並行で取る
+        const list = await Promise.all(slugs.map((s) => deps.books.fetchBookBySlug(s).then((b) => [s, b]).catch(() => [s, null])));
+        found = new Map(list.filter(([, b]) => b));
+      }
+    } catch (err) {
+      console.warn(`[sns-admin] 本のデータを取得できませんでした（題名だけで判定します）: ${err.message}`);
+    }
+  }
+  return new Map(posts.map((p) => [p.book_slug || p.id, found.get(p.book_slug) || fallback(p)]));
+}
+
 /** 禁止語の判定などに使う本のデータ。microCMS から取れなければ、題名だけで判定する。 */
 async function bookFor(post, deps) {
   try {
@@ -425,7 +449,7 @@ async function runAction(supabase, action, body, { now = new Date(), deps = {} }
       supabase,
       body: body || {},
       now,
-      deps: { ...d, bookFor: (post) => bookFor(post, d), contentOf },
+      deps: { ...d, bookFor: (post) => bookFor(post, d), booksFor: (posts) => booksFor(posts, d), contentOf },
       http: (status, message) => new HttpError(status, message),
     };
     const result = await read(ctx);

@@ -89,19 +89,21 @@ async function listDrafts({ supabase, body, deps, withWarnings = true }) {
   const includeTest = body.include_test === true;
   let query = supabase.from('sns_posts').select('*').neq('status', 'archived');
   if (!includeTest) query = query.eq('is_test', false);
-  const posts = (await must(query.order('created_at', { ascending: false }).limit(DRAFT_LIMIT), '下書き'));
+  // 赤い帯の問い合わせは、下書きの読み込みと同時に走らせる（Supabase との往復が遅いので、直列にしない）
+  const alertsPromise = loadAlerts(supabase, { includeTest });
+  const posts = await must(query.order('created_at', { ascending: false }).limit(DRAFT_LIMIT), '下書き');
 
-  const pubs = posts.length ? await must(supabase.from('sns_publications').select('*').in('post_id', posts.map((p) => p.id)), '公開情報') : [];
+  // 承認前の下書きの分だけ、microCMS をまとめて1回で取る
+  const needsBook = (post) => withWarnings && post.status === 'draft' && post.gen_status === 'ready';
+  const booksPromise = posts.some(needsBook) ? deps.booksFor(posts.filter(needsBook)) : Promise.resolve(new Map());
+  const pubsPromise = posts.length ? must(supabase.from('sns_publications').select('*').in('post_id', posts.map((p) => p.id)), '公開情報') : Promise.resolve([]);
+  const [pubs, bookMap, alerts] = await Promise.all([pubsPromise, booksPromise, alertsPromise]);
+
   const out = [];
-  const bookCache = new Map();
   for (const post of posts) {
     let warnings = [];
-    if (withWarnings && post.status === 'draft' && post.gen_status === 'ready') {
-      let book = bookCache.get(post.book_slug || post.id);
-      if (!book) {
-        book = await deps.bookFor(post);
-        bookCache.set(post.book_slug || post.id, book);
-      }
+    if (needsBook(post)) {
+      const book = bookMap.get(post.book_slug || post.id);
       const result = validatePlan(deps.contentOf(post), book);
       warnings = result.errors.map((e) => ({ field: e.field, message: e.message }));
     }
@@ -128,7 +130,7 @@ async function listDrafts({ supabase, body, deps, withWarnings = true }) {
       publications: pubs.filter((p) => p.post_id === post.id).map(publicPub),
     });
   }
-  return { status: 200, body: { posts: out, alerts: await loadAlerts(supabase, { includeTest }) } };
+  return { status: 200, body: { posts: out, alerts } };
 }
 
 // ── 投稿管理表 ──────────────────────────────────────────────────────────────
@@ -231,9 +233,11 @@ function platformReady(platform, rec, env = process.env) {
 }
 
 async function settingsStatus({ supabase, now }) {
+  // app_settings は4キーを1回で読み、赤い帯用の問い合わせと同時に走らせる
+  const [recs, alerts] = await Promise.all([tokens.getTokenRecords(supabase, PLATFORMS, now), loadAlerts(supabase, { includeTest: true })]);
   const out = {};
   for (const platform of PLATFORMS) {
-    const rec = await tokens.getTokenRecord(supabase, platform, now);
+    const rec = recs[platform];
     const r = platformReady(platform, rec);
     out[platform] = {
       set: Boolean(rec.token),
@@ -244,7 +248,7 @@ async function settingsStatus({ supabase, now }) {
       updated_at: rec.storedAt,
     };
   }
-  return { status: 200, body: { tokens: out, alerts: await loadAlerts(supabase, { includeTest: true }) } };
+  return { status: 200, body: { tokens: out, alerts } };
 }
 
 async function connectionTest({ supabase, body, now, deps, http }) {

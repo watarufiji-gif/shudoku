@@ -97,4 +97,13 @@ async function fetchBookBySlug(slug, { fetchImpl } = {}) {
   return contents.length ? normalizeBook(contents[0]) : null;
 }
 
-module.exports = { siteUrl, slugify, jstDayRange, issueLabelFor, normalizeBook, fetchBooksPublishedOn, fetchBookBySlug };
+/** 複数の slug の本を、microCMS への問い合わせ1回でまとめて取る（見つかった本の配列）。 */
+async function fetchBooksBySlugs(slugs, { fetchImpl } = {}) {
+  const list = [...new Set(slugs.filter(Boolean))];
+  if (!list.length) return [];
+  const filters = list.map((s) => `slug[equals]${s}`).join('[or]');
+  const contents = await cmsFetch(`limit=${Math.min(100, list.length)}&filters=${encodeURIComponent(filters)}`, fetchImpl);
+  return contents.map(normalizeBook);
+}
+
+module.exports = { fetchBooksBySlugs, siteUrl, slugify, jstDayRange, issueLabelFor, normalizeBook, fetchBooksPublishedOn, fetchBookBySlug };

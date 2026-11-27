@@ -167,7 +167,16 @@
   async function attemptLogin(password) {
     $('#login-error').textContent = '';
     try {
-      await api('list_drafts', { include_test: false }, password);
+      // パスワードの確認を兼ねて、最初に表示する下書きと接続状態を同時に取る。取れたものは、start() の読み込みでそのまま使う（同じ呼び出しを2回しない）
+      if (state.tab === 'drafts' && !state.showTest) {
+        const [data, settings] = await Promise.all([
+          api('list_drafts', { include_test: false }, password),
+          api('settings_status', {}, password).catch((e) => { if (e.status === 401) throw e; return null; }),
+        ]);
+        state.preload = { data, settings };
+      } else {
+        await api('list_drafts', { include_test: false }, password);
+      }
       try { sessionStorage.setItem(TOKEN_KEY, password); } catch (_) { /* 何もしない */ }
       showDashboard();
       await start();
@@ -243,9 +252,14 @@
 
   // ── タブ1：下書き ──────────────────────────────────────────────────────────
   async function loadDrafts() {
-    const data = await api('list_drafts', { include_test: state.showTest });
-    // 媒体ごとの接続状態（Instagram が未接続なら、予約ボタンを無効にする）。取れなくても、下書きは出す
-    try { state.settings = await api('settings_status', {}); } catch (e) { if (e.status === 401) throw e; }
+    // 下書きと、媒体ごとの接続状態（Instagram が未接続なら、予約ボタンを無効にする）を同時に取る。接続状態が取れなくても、下書きは出す
+    const pre = state.preload && !state.showTest ? state.preload : null;
+    state.preload = null;
+    const [data, settings] = pre ? [pre.data, pre.settings] : await Promise.all([
+      api('list_drafts', { include_test: state.showTest }),
+      api('settings_status', {}).catch((e) => { if (e.status === 401) throw e; return null; }),
+    ]);
+    if (settings) state.settings = settings;
     state.posts = data.posts || [];
     setAlerts(data.alerts);
     state.loaded.drafts = true;
