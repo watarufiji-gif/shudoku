@@ -32,6 +32,19 @@ class ThreadsApiError extends Error {
   }
 }
 
+/**
+ * Meta のエラー応答から、原因が分かる文を作る。error.message は「Invalid parameter」だけのことがあるので、
+ * code・error_subcode・error_user_title・error_user_msg も入れる。トークンの値は入れない（access_token=… は伏せる）。
+ */
+function describeApiError(json, status) {
+  const e = (json && json.error) || {};
+  const head = e.message || `Threads API error (HTTP ${status})`;
+  const codes = [e.code != null ? `code ${e.code}` : '', e.error_subcode != null ? `subcode ${e.error_subcode}` : ''].filter(Boolean).join(' / ');
+  const user = [e.error_user_title, e.error_user_msg].filter(Boolean).join(' — ');
+  const extra = [codes, user].filter(Boolean).join('：');
+  return (extra ? `${head}（${extra}）` : head).replace(/(access_token=)[^&\s"']+/g, '$1***');
+}
+
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function graphFetch(endpoint, { method = 'GET', params = {}, base = GRAPH_BASE } = {}) {
@@ -42,7 +55,7 @@ async function graphFetch(endpoint, { method = 'GET', params = {}, base = GRAPH_
   const res = await fetch(url.toString(), { method });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new ThreadsApiError(json?.error?.message || `Threads API error (HTTP ${res.status})`, json);
+    const err = new ThreadsApiError(describeApiError(json, res.status), json);
     err.status = res.status;
     throw err;
   }
@@ -198,10 +211,22 @@ async function publishCarousel({ userId, accessToken, imageUrls, text, topicTag,
       throw new ThreadsApiError('Threadsのカルーセルは2枚以上の画像が必要です。', { count: urls.length });
     }
     const childrenIds = [];
-    for (const imageUrl of urls) {
-      childrenIds.push(await createItemContainer({ userId, accessToken, imageUrl }));
+    for (const [i, imageUrl] of urls.entries()) {
+      try {
+        childrenIds.push(await createItemContainer({ userId, accessToken, imageUrl }));
+      } catch (err) {
+        throw withStep(err, `子コンテナ作成 ${i + 1}/${urls.length}`);
+      }
     }
-    creationId = await createCarouselContainer({ userId, accessToken, childrenIds, text, topicTag });
+    // 子コンテナは、作った直後は処理中。FINISHED になる前に親を作ると、「Invalid parameter」（subcode 4279004）で失敗する
+    for (const [i, id] of childrenIds.entries()) {
+      try {
+        await waitForContainer({ containerId: id, accessToken, sleep });
+      } catch (err) {
+        throw withStep(err, `子コンテナの処理待ち ${i + 1}/${childrenIds.length}`);
+      }
+    }
+    creationId = await createParentWithRetry({ userId, accessToken, childrenIds, text, topicTag, sleep });
     if (onContainer) await onContainer(creationId);
   }
 
@@ -210,6 +235,32 @@ async function publishCarousel({ userId, accessToken, imageUrls, text, topicTag,
   if (onPublished) await onPublished(mediaId); // 公開された直後にIDを保存できるようにする（二重投稿の防止）
   const permalink = await getPermalink({ mediaId, accessToken });
   return { mediaId, permalink, containerId: creationId };
+}
+
+/** どのリクエストで起きたかを、エラー文の先頭に付ける。 */
+function withStep(err, step) {
+  if (err && err.message && !err.message.startsWith('[')) err.message = `[${step}] ${err.message}`;
+  return err;
+}
+
+const CHILD_NOT_READY_SUBCODE = 4279004; // 「カルーセルの子アイテムが無効です」（子の処理が終わる前など）
+const PARENT_RETRIES = 3;
+const PARENT_RETRY_WAIT_MS = 3000;
+
+/** 親コンテナを作る。子がまだ使えない（4279004）ときだけ、少し待って数回やり直す。 */
+async function createParentWithRetry({ userId, accessToken, childrenIds, text, topicTag, sleep = defaultSleep }) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await createCarouselContainer({ userId, accessToken, childrenIds, text, topicTag });
+    } catch (err) {
+      const sub = err && err.details && err.details.error && err.details.error.error_subcode;
+      if (sub === CHILD_NOT_READY_SUBCODE && attempt < PARENT_RETRIES) {
+        await sleep(PARENT_RETRY_WAIT_MS);
+        continue;
+      }
+      throw withStep(err, '親コンテナ作成');
+    }
+  }
 }
 
 /** 長期アクセストークンを更新する（60日有効。発行から24時間以上たったものだけ）。バージョンなしのパス。 */
@@ -229,6 +280,7 @@ async function getMe({ accessToken }) {
 
 module.exports = {
   ThreadsApiError,
+  describeApiError,
   GRAPH_BASE,
   MAX_TEXT_LENGTH,
   MAX_IMAGES,

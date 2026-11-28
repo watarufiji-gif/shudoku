@@ -237,6 +237,7 @@ test('Instagram: 状態確認は FINISHED まで待ってから公開し、perma
   const calls = await withFetch(async (c) => {
     if (c.method === 'POST' && c.path.endsWith('/media') && c.params.media_type === 'CAROUSEL') return { json: { id: 'cc' } };
     if (c.method === 'POST' && c.path.endsWith('/media')) return { json: { id: `child${Math.random()}` } };
+    if (c.method === 'GET' && c.path.includes('/child')) return { json: { status_code: 'FINISHED' } };
     if (c.method === 'GET' && c.path.endsWith('/cc')) { statusPolls++; return { json: { status_code: statusPolls < 3 ? 'IN_PROGRESS' : 'FINISHED' } }; }
     if (c.method === 'POST' && c.path.endsWith('/media_publish')) return { json: { id: '1789' } };
     if (c.method === 'GET' && c.path.endsWith('/1789')) return { json: { permalink: 'https://www.instagram.com/p/ABCdef/' } };
@@ -339,6 +340,51 @@ test('Threads: DRY RUN で、子コンテナ → 親（topic_tag付き）→ thr
   assert(posts[0].includes('IMAGE') && posts[0].includes('is_carousel_item') && posts[3].includes('CAROUSEL') && posts[3].includes('"topic_tag":"読書"') && posts[4].includes('threads_publish'), '順序・内容が違います');
   assert(!logs.join('\n').includes('SECRET_TH_TOKEN'), 'ログにトークンが出ています');
   assert(r.mediaId.startsWith('dryrun_'), 'ダミーIDが返っていません');
+});
+
+test('Threads: 子コンテナが FINISHED になってから親を作る。子が使えない（4279004）ときは待ってやり直す。失敗の全文（code・subcode・user_title・user_msg・どの段か）を残し、トークンは伏せる', async () => {
+  resetEnv({});
+  const th = lib('threads.js');
+  const imgs = ['a', 'b', 'c'].map((x) => `https://example.com/${x}.jpg`);
+  // 1) 子の状態確認が IN_PROGRESS → FINISHED になるまで、親を作らない
+  let n = 0; const childPolls = {}; const order = [];
+  await withFetch(async (c) => {
+    if (c.method === 'POST' && c.params.media_type === 'IMAGE') { const id = `ch${++n}`; order.push(`child:${id}`); return { json: { id } }; }
+    if (c.method === 'GET' && /\/ch\d$/.test(c.path)) { const id = c.path.split('/').pop(); childPolls[id] = (childPolls[id] || 0) + 1; return { json: { status: childPolls[id] < 2 ? 'IN_PROGRESS' : 'FINISHED' } }; }
+    if (c.method === 'POST' && c.params.media_type === 'CAROUSEL') { order.push('parent'); assert(Object.values(childPolls).every((v) => v >= 2) && Object.keys(childPolls).length === 3, `子が FINISHED になる前に親を作りました: ${JSON.stringify(childPolls)}`); return { json: { id: 'par' } }; }
+    if (c.method === 'GET' && c.path.endsWith('/par')) return { json: { status: 'FINISHED' } };
+    if (c.method === 'POST' && c.path.endsWith('/threads_publish')) return { json: { id: 'm1' } };
+    if (c.method === 'GET' && c.path.endsWith('/m1')) return { json: { permalink: 'https://www.threads.com/x' } };
+    return { status: 404, json: { error: { message: `想定外: ${c.method} ${c.path}` } } };
+  }, async () => { await th.publishCarousel({ userId: 'U', accessToken: 'SECRET_TH_TOKEN', imageUrls: imgs, text: 'x', topicTag: '読書', sleep: async () => {} }); });
+  // 2) 親が 4279004 で失敗しても、待ってやり直して成功する。ほかのエラーはやり直さない
+  let parentTries = 0;
+  const handler = (failTimes, sub) => async (c) => {
+    if (c.method === 'POST' && c.params.media_type === 'IMAGE') return { json: { id: `k${Math.random()}` } };
+    if (c.method === 'GET' && /\/k/.test(c.path)) return { json: { status: 'FINISHED' } };
+    if (c.method === 'POST' && c.params.media_type === 'CAROUSEL') {
+      parentTries++;
+      if (parentTries <= failTimes) return { status: 400, json: { error: { message: 'Invalid parameter', code: 100, error_subcode: sub, error_user_title: 'カルーセルの子アイテムが無効です', error_user_msg: 'IDが「123」の子アイテムは無効です。', is_transient: false } } };
+      return { json: { id: 'par' } };
+    }
+    if (c.method === 'GET' && c.path.endsWith('/par')) return { json: { status: 'FINISHED' } };
+    if (c.method === 'POST' && c.path.endsWith('/threads_publish')) return { json: { id: 'm1' } };
+    if (c.method === 'GET') return { json: { permalink: 'https://www.threads.com/x' } };
+    return { status: 404, json: {} };
+  };
+  let waits = 0;
+  await withFetch(handler(2, 4279004), async () => { await th.publishCarousel({ userId: 'U', accessToken: 'T', imageUrls: imgs, text: 'x', sleep: async () => { waits++; } }); });
+  assert(parentTries === 3 && waits >= 2, `4279004 は待ってやり直す: 試行 ${parentTries}`);
+  parentTries = 0;
+  let err;
+  await withFetch(handler(99, 4279004), async () => { err = await assertRejects(() => th.publishCarousel({ userId: 'U', accessToken: 'T', imageUrls: imgs, text: 'x', sleep: async () => {} }), 'Invalid parameter'); });
+  assert(parentTries === 4, `やり直しは3回まで: 試行 ${parentTries}`);
+  for (const w of ['code 100', 'subcode 4279004', 'カルーセルの子アイテムが無効です', 'IDが「123」の子アイテムは無効です。', '[親コンテナ作成]']) assert(err.message.includes(w), `エラー文に「${w}」がありません: ${err.message}`);
+  parentTries = 0;
+  await withFetch(handler(99, 1), async () => { await assertRejects(() => th.publishCarousel({ userId: 'U', accessToken: 'T', imageUrls: imgs, text: 'x', sleep: async () => {} }), 'subcode 1'); });
+  assert(parentTries === 1, `ほかのエラーはやり直さない: ${parentTries}`);
+  // 3) トークンは伏せる
+  assert(!th.describeApiError({ error: { message: 'bad access_token=SECRET_TH_TOKEN&x=1', code: 190 } }, 400).includes('SECRET_TH_TOKEN'), 'トークンが出ています');
 });
 
 test('Threads: 状態確認は status を見る。本文500字・トピックタグ・画像20枚の制限', async () => {

@@ -194,6 +194,8 @@ async function publishCarousel({ igUserId, accessToken, imageUrls, caption, cont
       // Instagram側の処理を安定させるため、直列で作る
       childrenIds.push(await createItemContainer({ igUserId, accessToken, imageUrl }));
     }
+    // 子コンテナの処理が終わる前に親を作ると失敗するので、先に FINISHED まで待つ（Threads と同じ）
+    for (const id of childrenIds) await waitForContainer({ containerId: id, accessToken, sleep });
     creationId = await createCarouselContainer({ igUserId, accessToken, childrenIds, caption });
     if (onContainer) await onContainer(creationId);
   }
