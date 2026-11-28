@@ -9,6 +9,8 @@
  *   「ベストセラー」は弾かず、生成側（LLM）に任せる。
  */
 
+const { normalizeMotifs } = require('./motifs');
+
 // ── 禁止語（カテゴリ別）────────────────────────────────────────────────────
 const FORBIDDEN_WORDS = {
   煽り: ['絶対', '必ず読むべき', '読まないと損', '今すぐ', '限定', '人生が変わる', '衝撃', 'ヤバい', '神本', 'マスト'],
@@ -162,6 +164,10 @@ function validatePlan(plan, book) {
     role: i === 0 ? 'hook' : i === slides.length - 1 ? 'cta' : 'point',
     headline: String(s.headline == null ? '' : s.headline).trim(),
     subtext: String(s.subtext == null ? '' : s.subtext).trim(),
+    // 1枚目のモチーフ（週読の絵柄）。slides の JSON の中に持たせる（DB の列は増やさない）。無効な id は捨てる。
+    ...(i === 0 && normalizeMotifs(s.motifs && s.motifs.length ? s.motifs : p.motifs).length
+      ? { motifs: normalizeMotifs(s.motifs && s.motifs.length ? s.motifs : p.motifs) }
+      : {}),
   }));
   slides.forEach((s) => {
     if (!s.headline) add('slides', `スライド${s.index}の見出し（headline）が空です。`);

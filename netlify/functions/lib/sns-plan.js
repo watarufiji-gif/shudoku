@@ -27,6 +27,8 @@ const {
   DELIVERY_HOUR,
 } = require('./sns-validate');
 
+const { MOTIF_IDS, motifListText } = require('./motifs');
+
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const MAX_TOKENS = 16000;
 const MAX_RESEARCH_CONTINUATIONS = 3;
@@ -47,9 +49,10 @@ function createClient() {
 const PLAN_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['hook', 'slides', 'caption', 'hashtags', 'threads_text', 'threads_topic_tag'],
+  required: ['hook', 'motifs', 'slides', 'caption', 'hashtags', 'threads_text', 'threads_topic_tag'],
   properties: {
     hook: { type: 'string' },
+    motifs: { type: 'array', items: { type: 'string', enum: MOTIF_IDS } },
     slides: {
       type: 'array',
       items: {
@@ -101,6 +104,7 @@ ${forbiddenListText()}
 # Instagram カルーセル（画像${NUM_SLIDES}枚）
 - 1枚目（hook）：${HOOK_MAX}字以内。読者の手を止める一言。数字・問い・断言・意外性など。本の題名をそのまま繰り返してはいけません。
 - 2〜${NUM_SLIDES - 1}枚目（point）：1枚に1つのメッセージ。本の内容を、保存したくなる形に噛み砕く。見出し（headline）は全角20〜28字程度。補足（subtext）は任意で全角30字程度まで（無いときは空文字）。
+- 1枚目の絵（motifs）：1枚目には線画のモチーフを入れます。次の一覧から、この本の「中身」に合うものを1〜2個だけ選んでください：${motifListText()}。本の表紙・題名・実在のデザインを連想させるものではなく、本が描く情景・物・季節・感情を表すものを選びます。1個で足りるなら1個。
 - ${NUM_SLIDES}枚目（cta）：保存・フォロー・プロフィールのリンクへの、静かな誘い。
 - キャプション：最初の2行で、読者の手を止める。URLは書かない。「${IG_PROFILE_LINK_TEXT}無料で届きます」と案内する。
 - ハッシュタグ：25個（# は付けない）。大きな語・中くらいの語・ニッチな語を混ぜる。

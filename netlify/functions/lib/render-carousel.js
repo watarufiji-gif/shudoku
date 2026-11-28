@@ -22,6 +22,7 @@ const fontkit = require('fontkit');
 const path = require('path');
 const { loadFonts, resolveFontDir } = require('./fonts');
 const { segmentJa } = require('../../../scripts/lib/text-wrap');
+const { motifDataUri, normalizeMotifs } = require('./motifs');
 
 const WIDTH = 1080;
 const HEIGHT = 1350; // 4:5 比率（Instagramフィードで最も表示面積が大きい）
@@ -443,9 +444,26 @@ function footer(index, total, showBrand = true, color = BRAND.muted) {
   };
 }
 
+/** 1枚目のモチーフ（線画）の並び。1個なら中央に、2個なら横に並べる。 */
+function motifRow(motifs, size) {
+  return {
+    type: 'div',
+    props: {
+      style: { display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: 48 },
+      children: motifs.map((id, i) => ({
+        type: 'img',
+        props: { src: motifDataUri(id), width: size, height: size, style: { width: size, height: size, ...(i > 0 ? { marginLeft: 16 } : {}) } },
+      })),
+    },
+  };
+}
+
 function hookSlide(slide, total) {
   const maxWidth = WIDTH - MARGIN * 2;
-  const fit = fitBlocks(slide, { start: 80, min: 44, maxLines: 5 }, { start: SUB_HOOK, min: SUB_HOOK - 8, maxLines: 3 }, maxWidth);
+  const motifs = normalizeMotifs(slide.motifs); // 無ければ、従来どおり（文字だけ）の1枚目
+  // モチーフがあるときは、見出しの行数を1行減らして、上に絵の場所を空ける（禁則処理・fitText は、そのまま）
+  const fit = fitBlocks(slide, { start: 80, min: 44, maxLines: motifs.length ? 4 : 5 }, { start: SUB_HOOK, min: SUB_HOOK - 8, maxLines: 3 }, maxWidth);
+  const motifSize = motifs.length ? (fit.headline.lines.length >= 4 || fit.subtext ? 240 : 280) : 0;
   const element = {
     type: 'div',
     props: {
@@ -463,6 +481,7 @@ function hookSlide(slide, total) {
               alignItems: 'center', textAlign: 'center',
             },
             children: [
+              motifs.length ? motifRow(motifs, motifSize) : null,
               textBlock(fit.headline, { fontWeight: 700, color: BRAND.text, lineHeight: 1.35 }),
               fit.subtext ? textBlock(fit.subtext, { fontWeight: 400, color: BRAND.muted, lineHeight: 1.4, marginTop: 28 }) : null,
             ].filter(Boolean),
@@ -624,8 +643,20 @@ async function renderCarousel(slides) {
   return buffers;
 }
 
+/** スライド1枚を PNG で返す（確認・保存用。JPEG に変換する前の画像）。 */
+async function renderSlidePng(slides, index) {
+  const fonts = loadFonts();
+  const sorted = [...slides].sort((a, b) => a.index - b.index);
+  const slide = sorted.find((x) => x.index === index);
+  if (!slide) throw new Error(`スライド${index}がありません。`);
+  const { element } = buildSlide(slide, sorted.length);
+  const svg = await satori(element, { width: WIDTH, height: HEIGHT, fonts });
+  return new Resvg(svg, { fitTo: { mode: 'width', value: WIDTH } }).render().asPng();
+}
+
 module.exports = {
   renderCarousel,
+  renderSlidePng,
   WIDTH,
   HEIGHT,
   BRAND,

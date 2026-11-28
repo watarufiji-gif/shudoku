@@ -210,6 +210,8 @@ const actions = {
     if (check.errors.length) throw bad('保存できません。内容を直してください。', { errors: check.errors, warnings: check.warnings });
 
     const value = check.value;
+    // 画面から来た slides に motifs が無くても、1枚目のモチーフは引き継ぐ（文言の直しで絵が消えない）
+    if (value.slides[0] && !value.slides[0].motifs && post.slides && post.slides[0] && post.slides[0].motifs) value.slides[0].motifs = post.slides[0].motifs;
     const changedSlides = slideKey(value.slides) !== slideKey(post.slides);
     const wasApproved = post.status === 'approved';
 

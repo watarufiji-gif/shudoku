@@ -120,7 +120,7 @@ async function runGenerateJob({ supabase, postId, skipResearch = false, deps = {
     const { error: saveErr } = await supabase
       .from('sns_posts')
       .update({
-        slides: result.value.slides,
+        slides: result.value.slides, // 1枚目に motifs が入っている
         caption: result.value.caption,
         hashtags: result.value.hashtags,
         hook: result.value.hook,
