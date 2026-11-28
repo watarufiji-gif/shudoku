@@ -320,6 +320,23 @@ test('速さ: list_drafts は、承認前の下書きが何件でも microCMS �
   assert(calls === 0, '承認前の下書きが無いときは呼ばない');
 });
 
+test('速さ: list_publications は、表ごとに1回ずつだけ問い合わせる（赤い帯は公開情報から作り、別に読まない）。止まった公開・テストの扱いは変えない', async () => {
+  const sb = seed({
+    posts: [post({ id: 'p1' }), post({ id: 'pt', is_test: true }), post({ id: 'ps' })],
+    pubs: [pub({ id: 'u1', post_id: 'p1', status: 'published', published_at: ago(1) }), pub({ id: 'ut', post_id: 'pt', status: 'published', published_at: ago(1) }), stuckPub({ id: 'us', post_id: 'ps' })],
+    insights: [insight('u1', '2026-11-20'), insight('ut', '2026-11-20')],
+    daily: [], subs: [],
+  });
+  const counts = counting(sb);
+  const { body } = await run(sb, 'list_publications', { period: 'all' });
+  assertEq(counts, { sns_publications: 1, sns_account_daily: 1, subscribers: 1, sns_posts: 1, sns_insights: 1 }, '表ごとの問い合わせ回数');
+  assertEq(body.rows.map((r) => r.publication_id).sort(), ['u1', 'us'], 'テストの行は出さない');
+  assertEq(body.alerts.map((a) => a.publication_id), ['us'], '赤い帯');
+  assert(body.rows.find((r) => r.publication_id === 'u1').latest, '数字は付く');
+  const inc = await run(sb, 'list_publications', { period: 'all', include_test: true });
+  assertEq(inc.body.rows.map((r) => r.publication_id).sort(), ['u1', 'ut', 'us'].sort(), 'include_test');
+});
+
 test('速さ: 画面は、下書きと settings_status を同時に呼ぶ（Promise.all）', async () => {
   const src = fs.readFileSync(path.join(ROOT, 'admin-sns.js'), 'utf8');
   const m = src.match(/async function loadDrafts\(\) \{[\s\S]*?\n  \}/);

@@ -47,18 +47,13 @@ async function must(promise, what) {
   return data || [];
 }
 
-/** 「公開済みの可能性あり」で止まった公開の一覧（画面の赤い帯）。テスト用の行は、includeTest のときだけ。 */
-async function loadAlerts(supabase, { includeTest = false } = {}) {
-  const failed = await must(supabase.from('sns_publications').select('*').eq('status', 'failed'), '止まった公開');
-  const stuck = failed.filter(isStuck);
-  if (!stuck.length) return [];
-  const posts = await must(supabase.from('sns_posts').select('id, book_title, source_title, is_test').in('id', [...new Set(stuck.map((p) => p.post_id))]), '下書き');
-  const byId = new Map(posts.map((p) => [p.id, p]));
+/** 止まった公開（stuck）と、その下書き（postById）から、赤い帯の中身を作る。問い合わせはしない。 */
+function alertsFrom(stuck, postById, { includeTest = false } = {}) {
   return stuck
-    .filter((p) => includeTest || !(byId.get(p.post_id) || {}).is_test)
+    .filter((p) => includeTest || !(postById.get(p.post_id) || {}).is_test)
     .sort((a, b) => String(a.updated_at || '').localeCompare(String(b.updated_at || '')))
     .map((p) => {
-      const post = byId.get(p.post_id) || {};
+      const post = postById.get(p.post_id) || {};
       return {
         publication_id: p.id,
         post_id: p.post_id,
@@ -68,6 +63,15 @@ async function loadAlerts(supabase, { includeTest = false } = {}) {
         attempts: p.attempts || 0,
       };
     });
+}
+
+/** 「公開済みの可能性あり」で止まった公開の一覧（画面の赤い帯）。テスト用の行は、includeTest のときだけ。 */
+async function loadAlerts(supabase, { includeTest = false } = {}) {
+  const failed = await must(supabase.from('sns_publications').select('*').eq('status', 'failed'), '止まった公開');
+  const stuck = failed.filter(isStuck);
+  if (!stuck.length) return [];
+  const posts = await must(supabase.from('sns_posts').select('id, book_title, source_title, is_test').in('id', [...new Set(stuck.map((p) => p.post_id))]), '下書き');
+  return alertsFrom(stuck, new Map(posts.map((p) => [p.id, p])), { includeTest });
 }
 
 /** 画面に渡す公開の項目（container_id などの内部の値は渡さない）。 */
@@ -144,20 +148,31 @@ async function listPublications({ supabase, body, now, http }) {
   const includeTest = body.include_test === true;
   const start = periodStart(period, now);
 
-  const all = await must(supabase.from('sns_publications').select('*').in('status', ['published', 'failed']), '公開情報');
+  // 1回目（同時）: 公開情報・アカウントの数字・購読者。赤い帯は、公開情報から作る（別に問い合わせない）
+  const [all, daily, subs] = await Promise.all([
+    must(supabase.from('sns_publications').select('*').in('status', ['published', 'failed']), '公開情報'),
+    must(supabase.from('sns_account_daily').select('*').eq('platform', 'threads'), 'アカウントの数字'),
+    must(supabase.from('subscribers').select('source_detail, created_at, confirmed'), '購読者'),
+  ]);
   const inPeriod = (p) => {
     if (isStuck(p)) return true; // 止まった公開は、期間に関係なく出す
     if (p.status !== 'published') return false;
     return !start || (p.published_at && new Date(p.published_at).getTime() >= start.getTime());
   };
   const pubs = all.filter(inPeriod);
-  const posts = pubs.length ? await must(supabase.from('sns_posts').select('id, book_title, source_title, issue_label, is_test').in('id', [...new Set(pubs.map((p) => p.post_id))]), '下書き') : [];
+  // 2回目（同時）: 下書き（題名・テスト印）と、数字。テストの行を除く前の全件分を取って、あとで絞る
+  const [posts, ins] = pubs.length
+    ? await Promise.all([
+      must(supabase.from('sns_posts').select('id, book_title, source_title, issue_label, is_test').in('id', [...new Set(pubs.map((p) => p.post_id))]), '下書き'),
+      must(supabase.from('sns_insights').select('*').in('publication_id', pubs.map((p) => p.id)), '数字'),
+    ])
+    : [[], []];
   const postById = new Map(posts.map((p) => [p.id, p]));
   const visible = pubs.filter((p) => includeTest || !(postById.get(p.post_id) || {}).is_test);
-
-  const ins = visible.length ? await must(supabase.from('sns_insights').select('*').in('publication_id', visible.map((p) => p.id)), '数字') : [];
+  const visibleIds = new Set(visible.map((p) => p.id));
   const byPub = new Map();
   for (const r of ins) {
+    if (!visibleIds.has(r.publication_id)) continue;
     if (!byPub.has(r.publication_id)) byPub.set(r.publication_id, []);
     byPub.get(r.publication_id).push(r);
   }
@@ -183,11 +198,12 @@ async function listPublications({ supabase, body, now, http }) {
     })
     .sort((a, b) => String(b.published_at || '9999').localeCompare(String(a.published_at || '9999')));
 
-  const summary = await buildSummary({ supabase, rows, start, now });
-  return { status: 200, body: { period, rows, summary, alerts: await loadAlerts(supabase, { includeTest }) } };
+  const summary = buildSummary({ daily, subs, rows, start });
+  const alerts = alertsFrom(all.filter(isStuck).filter((p) => p.status === 'failed'), postById, { includeTest });
+  return { status: 200, body: { period, rows, summary, alerts } };
 }
 
-async function buildSummary({ supabase, rows, start, now }) {
+function buildSummary({ daily, subs, rows, start }) {
   const published = rows.filter((r) => r.status === 'published');
   const reach = published.reduce((n, r) => n + ((r.latest && r.latest.reach) || 0), 0);
   const rates = published
@@ -196,7 +212,6 @@ async function buildSummary({ supabase, rows, start, now }) {
   const saveRate = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
 
   // Threads → syudoku.com のクリック：アカウント単位の1日ごとの値（raw.syudoku_clicks）を、期間で合計する
-  const daily = await must(supabase.from('sns_account_daily').select('*').eq('platform', 'threads'), 'アカウントの数字');
   const fromDate = start ? jstDateOf(start) : null;
   const clicks = daily
     .filter((d) => !fromDate || d.captured_on >= fromDate)
@@ -204,7 +219,6 @@ async function buildSummary({ supabase, rows, start, now }) {
   const hasClicks = daily.some((d) => d.raw && d.raw.syudoku_clicks != null);
 
   // 期間内の購読数（source_detail が instagram / threads。まだ誰にも入っていなければ null = 未集計）
-  const subs = await must(supabase.from('subscribers').select('source_detail, created_at, confirmed'), '購読者');
   const tracked = subs.some((s) => s.source_detail);
   const countFor = (platform) => subs.filter((s) => s.source_detail === platform && s.confirmed !== false && (!start || new Date(s.created_at).getTime() >= start.getTime())).length;
 

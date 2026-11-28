@@ -4,6 +4,7 @@
   const API_URL = '/.netlify/functions/sns-admin';
   const TOKEN_KEY = 'adminToken'; // admin.html と共有（ログイン済みならそのまま入れる）
   const PREF_KEY = 'snsAdminPrefs';
+  const CACHE_KEY = 'snsAdminCache:v1'; // 各タブの前回の結果（sessionStorage。ログアウト・認証切れで消す。トークンなどの秘密は入れない）
 
   const params = new URLSearchParams(location.search);
   const MOCK = params.get('mock') === '1';
@@ -91,6 +92,27 @@
   }
 
   // ── API ────────────────────────────────────────────────────────────────────
+  // ── 各タブの前回の結果（開いたらまずこれを出し、裏で最新を取って差し替える）─────
+  // 入れるのは画面に出す表示用のデータだけ。パスワード・アクセストークンの値は、サーバーが返さないので入らない。
+  const cacheAll = () => { try { return JSON.parse(sessionStorage.getItem(CACHE_KEY) || '{}') || {}; } catch (_) { return {}; } };
+  const cacheKey = (tab) => (tab === 'drafts' ? 'drafts:' + state.showTest : tab === 'table' ? 'table:' + state.period + ':' + state.showTest : 'settings');
+  function cacheSet(tab, value) {
+    try { const all = cacheAll(); all[cacheKey(tab)] = value; sessionStorage.setItem(CACHE_KEY, JSON.stringify(all)); } catch (_) { /* 保存できなくても動く */ }
+  }
+  function cacheClear() { try { sessionStorage.removeItem(CACHE_KEY); } catch (_) { /* 何もしない */ } }
+  /** 前回の結果があれば state に入れて描画し、true を返す。 */
+  function showCached(tab) {
+    const c = cacheAll()[cacheKey(tab)];
+    if (!c || typeof c !== 'object') return false;
+    try {
+      if (tab === 'drafts') { state.posts = c.posts || []; state.settings = c.settings || state.settings; setAlerts(c.alerts); renderDrafts(); }
+      else if (tab === 'table') { state.rows = c.rows || []; state.summary = c.summary || null; setAlerts(c.alerts); renderTable(); }
+      else { state.settings = c.settings; setAlerts(c.alerts); renderSettings(); }
+      return true;
+    } catch (_) { return false; }
+  }
+  function setUpdating(on) { const el = $('#updating'); if (el) el.hidden = !on; }
+
   const token = () => { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (_) { return ''; } };
 
   async function api(action, body, bearer) {
@@ -146,6 +168,7 @@
     });
     $('#logout-btn').addEventListener('click', () => {
       try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* 何もしない */ }
+      cacheClear();
       location.reload();
     });
     $('#tabs-bar').addEventListener('click', (e) => {
@@ -213,18 +236,24 @@
   }
 
   async function loadTab(tab) {
+    const shown = !state.loaded[tab] && showCached(tab); // 前回の結果をすぐ出し、最新が取れたら差し替える
+    if (shown) setUpdating(true);
     try {
       if (tab === 'drafts') await loadDrafts();
       else if (tab === 'table') await loadTable();
       else await loadSettings();
     } catch (err) {
       if (err.status === 401) return onUnauthorized(err);
+      if (shown) { toast('最新を取得できませんでした。前回の表示のままです。' + errText(err), true); return; }
       $('#view-' + tab).innerHTML = '<div class="box err"><b>読み込めませんでした</b>' + esc(errText(err)) + '</div><div style="padding:0 14px"><button class="btn secondary" data-act="reload">もう一度読み込む</button></div>';
+    } finally {
+      if (shown) setUpdating(false);
     }
   }
 
   function onUnauthorized(err) {
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* 何もしない */ }
+    cacheClear();
     alert(err.message);
     location.reload();
   }
@@ -263,6 +292,7 @@
     state.posts = data.posts || [];
     setAlerts(data.alerts);
     state.loaded.drafts = true;
+    cacheSet('drafts', { posts: state.posts, alerts: data.alerts || [], settings: state.settings });
     renderDrafts();
   }
 
@@ -703,6 +733,7 @@
     state.summary = data.summary || null;
     setAlerts(data.alerts);
     state.loaded.table = true;
+    cacheSet('table', { rows: state.rows, summary: state.summary, alerts: data.alerts || [] });
     renderTable();
   }
 
@@ -790,6 +821,7 @@
     state.settings = data;
     setAlerts(data.alerts);
     state.loaded.settings = true;
+    cacheSet('settings', { settings: data, alerts: data.alerts || [] });
     renderSettings();
   }
 

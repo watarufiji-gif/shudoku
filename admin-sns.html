@@ -198,6 +198,7 @@
 
     #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 120; background: var(--text); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 0.88rem; max-width: 92vw; box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
     #toast.err { background: var(--danger); }
+    #updating { position: fixed; right: 12px; top: 8px; z-index: 110; background: var(--text); color: #fff; padding: 4px 10px; border-radius: 12px; font-size: 0.72rem; opacity: 0.85; }
     .mock-bar { background: #222; color: #fff; text-align: center; font-size: 0.75rem; padding: 4px 8px; }
   </style>
 </head>
@@ -246,6 +247,7 @@
   </div>
 
   <div id="modal" hidden></div>
+  <div id="updating" role="status" hidden>更新中…</div>
   <div id="toast" hidden></div>
 
   <script src="/admin-sns.js"></script>

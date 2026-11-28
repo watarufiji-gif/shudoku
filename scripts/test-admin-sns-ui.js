@@ -219,6 +219,27 @@ const check = (name, cond, detail) => results.push({ name, ok: Boolean(cond), de
       }));
       check(`${tab}（375px）: 横はみ出しなし、ボタン・入力欄は44px以上`, m.sw === m.cw && m.small.length === 0, JSON.stringify(m));
     }
+    // ── 前回の結果の表示（sessionStorage）──
+    await page.click('[data-tab="table"]');
+    await page.waitForSelector('.sum');
+    await page.click('[data-tab="settings"]');
+    await page.waitForSelector('.panel');
+    const cached = await page.evaluate(() => sessionStorage.getItem('snsAdminCache:v1') || '');
+    check('各タブの前回の結果が sessionStorage に入る。パスワードは入らない', /drafts:false/.test(cached) && /table:4w:false/.test(cached) && /settings/.test(cached) && !cached.includes('pw-admin'));
+    await page.click('[data-tab="drafts"]');
+    await page.waitForSelector('.draft');
+    // 再読み込み：サーバーの応答を2秒遅らせても、前回の下書きと「更新中…」が先に出る
+    await page.route('**/.netlify/functions/sns-admin', async (route) => { await new Promise((r) => setTimeout(r, 2000)); route.continue(); });
+    await page.reload();
+    await page.waitForSelector('.draft', { timeout: 1500 });
+    check('再読み込み：応答を待たずに前回の下書きが出て、「更新中…」が見える', await visible('#updating'));
+    await page.waitForFunction(() => document.getElementById('updating').hidden, null, { timeout: 8000 });
+    check('最新が取れたら「更新中…」が消え、下書きは出たまま', (await page.locator('.draft').count()) >= 1);
+    await page.unroute('**/.netlify/functions/sns-admin');
+    await page.click('#logout-btn');
+    await page.waitForSelector('#login-section');
+    check('ログアウトで、前回の結果とトークンが消える', await page.evaluate(() => !sessionStorage.getItem('snsAdminCache:v1') && !sessionStorage.getItem('adminToken')));
+
     check('画面のエラー（コンソール・例外）が0件', errors.length === 0, errors.join(' / '));
   } catch (err) {
     check('E2E が途中で止まった', false, `${err.message}\n${(err.stack || '').split('\n').slice(1, 3).join(' / ')}`);
