@@ -29,6 +29,9 @@ const {
 
 const { MOTIF_IDS, motifListText } = require('./motifs');
 
+// Threads 本文の最後に必ず入れる固定の1行（型の6番目）
+const THREADS_CLOSING = '毎週土曜の朝、1冊だけ届く無料のメールです。';
+
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const MAX_TOKENS = 16000;
 const MAX_RESEARCH_CONTINUATIONS = 3;
@@ -110,7 +113,14 @@ ${forbiddenListText()}
 - ハッシュタグ：25個（# は付けない）。大きな語・中くらいの語・ニッチな語を混ぜる。
 
 # Threads
-- 本文：200〜350字を目安に、${THREADS_BODY_MAX}字以内。Instagram のキャプションより会話寄り。問いかけで始めてもよい。
+- 本文は、次の6つのブロックを、この順に、空行で区切って書く（型は固定。中身だけを本に合わせる）。全体で200〜350字を目安に、${THREADS_BODY_MAX}字以内。
+  1. 問いかけ、または心に引っかかる一文（1〜2行。読む人に向けて）
+  2. どんな話か：誰が・どこで・何をするか（1〜2行）
+  3. 具体的な場面や例を3つ（短く。1行に1つ。改行で並べる）
+  4. 読み終えたあとに残るもの（1行）
+  5. 著者名『書名』（この1行だけ。例：小川糸『ツバキ文具店』）
+  6. 固定の1行：${THREADS_CLOSING}
+- 事実は渡された本のデータの範囲だけ。場面は、紹介文にあることから選ぶ（作らない）。
 - 本文に「#」も URL も書かない（末尾のリンクは、こちらで付けます）。
 - トピックタグ：1つだけ（例：読書）。「.」と「&」は使えません。
 
@@ -254,6 +264,7 @@ async function generateValidatedPlan({ client, model = modelName(), book, skipRe
 }
 
 module.exports = {
+  THREADS_CLOSING,
   DEFAULT_MODEL,
   PLAN_SCHEMA,
   modelName,
