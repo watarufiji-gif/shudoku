@@ -30,7 +30,7 @@ function post(over) {
   return {
     id: 'post-1', book_title: BOOK.title, book_slug: BOOK.slug, issue_label: '第44週', origin: 'weekly_auto', is_test: false, status: 'draft', gen_status: 'ready', gen_error: null,
     render_warnings: [], image_urls: IMAGES, slides: plan.slides, hook: plan.hook, caption: plan.caption, hashtags: plan.hashtags,
-    threads_text: `${plan.threads_text}\n\n${LINK}`, threads_topic_tag: '読書', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...over,
+    threads_text: plan.threads_text, threads_topic_tag: '読書', created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...over,
   };
 }
 
@@ -46,6 +46,7 @@ const check = (name, cond, detail) => results.push({ name, ok: Boolean(cond), de
   );
   sb._db.sns_publications.push({ id: 'pub-stuck', post_id: 'post-stuck', platform: 'threads', status: 'failed', attempts: 3, container_id: 'c1', external_id: null, permalink: null, error_message: '公開済みの可能性あり。手動で確認してください。', scheduled_at: new Date(Date.now() - DAY).toISOString(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
 
+  sb._db.sns_posts.push(post({ id: 'post-nr', gen_status: 'needs_render', image_urls: [], book_title: '画像待ちの本', created_at: new Date(Date.now() - 8000).toISOString() }));
   sb._db.sns_posts.push(post({ id: 'post-pub', status: 'approved', book_title: '公開済みの本', created_at: new Date(Date.now() - 7000).toISOString() }));
   sb._db.sns_publications.push({ id: 'pub-ig', post_id: 'post-pub', platform: 'instagram', status: 'published', attempts: 1, container_id: null, external_id: 'ig-1', permalink: 'https://www.instagram.com/p/AAA/', published_at: new Date(Date.now() - DAY).toISOString(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
   sb._db.sns_insights.push(
@@ -99,7 +100,9 @@ const check = (name, cond, detail) => results.push({ name, ok: Boolean(cond), de
     await page.fill('#password-input', 'pw-admin');
     await page.click('#login-form button');
     await page.waitForSelector('.draft');
-    check('正しいパスワードで、下書きの一覧が出る（テスト用の行は隠れる）', (await page.locator('.draft').count()) === 3 && !(await page.content()).includes('検証用の本'));
+    check('正しいパスワードで、下書きの一覧が出る（テスト用の行は隠れる）', (await page.locator('.draft').count()) === 4 && !(await page.content()).includes('検証用の本'));
+    const nr = page.locator('[data-post="post-nr"].draft');
+    check('画像待ち（needs_render）の下書きは「画像を作成中」と表示され、承認・編集のボタンも入力欄も出ない', (await nr.locator('.badge.busy').innerText()).includes('画像を作成中') && (await nr.locator('.skeleton').innerText()).includes('画像を作成中') && (await nr.locator('[data-act="approve"]').count()) === 0 && (await nr.locator('[data-f]').count()) === 0);
 
     // ── 赤い帯：どのタブでも一番上 ──
     const bandOk = async () => (await visible('#alert-band')) && (await text('#alert-msg')).includes('公開済みの可能性あり') && (await text('#alert-msg')).includes('止まった本');
@@ -120,16 +123,16 @@ const check = (name, cond, detail) => results.push({ name, ok: Boolean(cond), de
     const th = card.locator('[data-f="threads"]');
     const counter = card.locator('[data-c="threads"]');
     const start = await counter.innerText();
-    check('Threads 本文の残り文字数は、459字を基準に表示される', /^残り \d+ 字$/.test(start) && Number(start.match(/\d+/)[0]) === 459 - Array.from(makePlan().threads_text).length, start);
+    check('Threads 本文の残り文字数は、300字を基準に表示される', /^残り \d+ 字$/.test(start) && Number(start.match(/\d+/)[0]) === 300 - Array.from(makePlan().threads_text).length, start);
     check('承認ボタンは、変更がなく問題もなければ押せる', await card.locator('[data-act="approve"]').isEnabled());
-    await th.fill('あ'.repeat(460));
-    check('460字にすると「1 字オーバー」の赤字になり、保存と承認が押せなくなる', (await counter.innerText()) === '-1 字オーバー' && (await counter.getAttribute('class')).includes('over') && (await card.locator('[data-act="save"]').isDisabled()) && (await card.locator('[data-act="approve"]').isDisabled()));
+    await th.fill('あ'.repeat(301));
+    check('301字にすると「1 字オーバー」の赤字になり、保存と承認が押せなくなる', (await counter.innerText()) === '-1 字オーバー' && (await counter.getAttribute('class')).includes('over') && (await card.locator('[data-act="save"]').isDisabled()) && (await card.locator('[data-act="approve"]').isDisabled()));
     await th.fill(makePlan().threads_text + 'です。');
     check('直したあと、承認は「先に保存」になる', (await card.locator('[data-act="approve"]').innerText()).includes('先に保存') && await card.locator('[data-act="save"]').isEnabled());
     await card.locator('[data-act="save"]').click();
     await page.waitForFunction(() => document.querySelector('#toast') && !document.querySelector('#toast').hidden);
     const saved = sb._db.sns_posts.find((p) => p.id === 'post-1');
-    check('保存すると、サーバー側の下書きが更新され、末尾にリンクが付く', saved.threads_text.endsWith(`\n\n${LINK}`) && saved.threads_text.includes('です。'), saved.threads_text.slice(-80));
+    check('保存すると、サーバー側の下書きが更新される（本文にリンクは付かない）', !saved.threads_text.includes('http') && saved.threads_text.includes('です。'), saved.threads_text.slice(-80));
     await card.locator('[data-act="approve"]').click();
     await page.waitForSelector('[data-post="post-1"] .plat');
     check('承認すると、媒体ごとの予約の欄が出る', (await card.locator('.plat').count()) === 2 && sb._db.sns_posts.find((p) => p.id === 'post-1').status === 'approved');
@@ -197,7 +200,7 @@ const check = (name, cond, detail) => results.push({ name, ok: Boolean(cond), de
 
     // ── テスト表示 ──
     await page.locator('[data-act="toggle-test"]').first().check();
-    await page.waitForFunction(() => document.querySelectorAll(".draft").length === 4);
+    await page.waitForFunction(() => document.querySelectorAll(".draft").length === 5);
     check('「テスト表示」をオンにすると、テスト用の行が出る（点線の枠）', (await page.locator('.draft.is-test').count()) === 1);
 
     // ── 投稿管理表 ──

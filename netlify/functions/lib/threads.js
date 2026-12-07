@@ -190,6 +190,23 @@ async function publishContainer({ userId, accessToken, creationId }) {
   return json.id;
 }
 
+/**
+ * 自分の投稿への返信（テキスト）を付ける：TEXT コンテナ（reply_to_id）→ 処理待ち → 公開。戻り値は返信の投稿ID。
+ * 本文のリンクは入れず、公開のあとに、返信として付ける（lib/publish.js から呼ぶ）。
+ */
+async function publishReply({ userId, accessToken, replyToId, text, sleep }) {
+  if (!replyToId) throw new ThreadsApiError('返信先の投稿IDがありません。');
+  validatePost({ text });
+  const json = await post(`/${userId}/threads`, {
+    media_type: 'TEXT',
+    text,
+    reply_to_id: replyToId,
+    access_token: accessToken,
+  });
+  await waitForContainer({ containerId: json.id, accessToken, sleep });
+  return publishContainer({ userId, accessToken, creationId: json.id });
+}
+
 async function getPermalink({ mediaId, accessToken }) {
   if (isDryRunId(mediaId)) return `dryrun://threads/${mediaId}`;
   const json = await graphFetch(`/${mediaId}`, { params: { fields: 'permalink', access_token: accessToken } });
@@ -293,6 +310,7 @@ module.exports = {
   getAccountInsights,
   publishContainer,
   getPermalink,
+  publishReply,
   publishCarousel,
   refreshLongLivedToken,
   getMe,

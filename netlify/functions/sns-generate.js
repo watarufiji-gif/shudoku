@@ -2,6 +2,7 @@
 
 /**
  * 画面からの入口（管理者認証）。生成そのものは background 関数が行い、ここは行を作って起動するだけ。
+ * ★ これは Anthropic API で文章を作る手動生成（API 課金あり）。通常の下書きは Cowork の Claude が書く（docs/sns-draft-contract.md）。
  *
  *   POST /.netlify/functions/sns-generate   body: { url, skipResearch? }
  *     → sns_posts に gen_status='generating' の行を作り、sns-generate-background を起動して { postId } を返す

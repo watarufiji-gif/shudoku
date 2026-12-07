@@ -25,7 +25,7 @@ const tests = [];
 const test = (name, f) => tests.push({ name, f });
 
 // ── 道具 ────────────────────────────────────────────────────────────────────
-const ENV_KEYS = ['SNS_DRY_RUN', 'MICROCMS_API_KEY', 'MICROCMS_SERVICE_DOMAIN', 'SITE_URL', 'URL', 'ADMIN_PASSWORD', 'INTERNAL_FUNCTION_SECRET', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'RESEND_API_KEY', 'ADMIN_NOTIFY_EMAIL', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY'];
+const ENV_KEYS = ['SNS_DRAFT_GENERATOR', 'SNS_DRY_RUN', 'MICROCMS_API_KEY', 'MICROCMS_SERVICE_DOMAIN', 'SITE_URL', 'URL', 'ADMIN_PASSWORD', 'INTERNAL_FUNCTION_SECRET', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'RESEND_API_KEY', 'ADMIN_NOTIFY_EMAIL', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY'];
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 function resetEnv(extra = {}) {
   for (const k of ENV_KEYS) delete process.env[k];
@@ -94,39 +94,33 @@ test('検証: 正しい企画は通り、ロール・hook・リンク・ハッ�
   assert(r.ok, JSON.stringify(r.errors));
   assertEq(r.value.slides.map((s) => s.role), ['hook', ...Array(8).fill('point'), 'cta'], 'ロール');
   assert(r.value.slides[0].headline === r.value.hook, '1枚目の見出しが hook と同じになっていません');
-  assert(r.value.threads_text.endsWith(`\n\n${v.THREADS_LINK}`), 'リンクが末尾に付いていません');
+  assert(r.value.threads_text === makePlan().threads_text && !r.value.threads_text.includes('http'), '本文にリンクを付けてはいけません');
   assert(r.value.hashtags.length === 25 && r.value.hashtags.every((t) => !t.startsWith('#')), 'ハッシュタグの整形');
 });
 
-test('検証: Threads 本文は、リンクの分を除いて459字まで（合計500字以内）。リンクは機械的に付く／本文のリンクは1つに', async () => {
+test('検証: Threads 本文は300字まで（リンクなし）。以前の形の末尾リンクは取り除く／本文の URL・# は不可', async () => {
   const v = lib('sns-validate.js');
-  assert(v.THREADS_BODY_MAX === 459, `本文の上限 ${v.THREADS_BODY_MAX}`);
-  const ok = v.validatePlan(makePlan({ threads_text: 'あ'.repeat(459) }), BOOK);
-  assert(ok.ok && Array.from(ok.value.threads_text).length === 500, `合計 ${Array.from(ok.value.threads_text).length}字`);
-  const ng = v.validatePlan(makePlan({ threads_text: 'あ'.repeat(460) }), BOOK);
-  assert(!ng.ok && ng.errors.some((e) => e.field === 'threads_text' && e.message.includes('459字以内')), JSON.stringify(ng.errors));
-  const dup = v.validatePlan(makePlan({ threads_text: `${'い'.repeat(100)}\n${v.THREADS_LINK}` }), BOOK);
-  assert(dup.ok && dup.value.threads_text.split(v.THREADS_LINK).length === 2, '本文のリンクが重複しています');
+  assert(v.THREADS_BODY_MAX === 300, `本文の上限 ${v.THREADS_BODY_MAX}`);
+  const ok = v.validatePlan(makePlan({ threads_text: 'あ'.repeat(300) }), BOOK);
+  assert(ok.ok && ok.value.threads_text === 'あ'.repeat(300), JSON.stringify(ok.errors));
+  const ng = v.validatePlan(makePlan({ threads_text: 'あ'.repeat(301) }), BOOK);
+  assert(!ng.ok && ng.errors.some((e) => e.field === 'threads_text' && e.message.includes('300字以内')), JSON.stringify(ng.errors));
+  // 「リンク必須」は、やめた（リンクが無くても通る。以前の形の末尾リンクは、取り除かれて本文だけが残る）
+  const legacy = v.validatePlan(makePlan({ threads_text: `${'い'.repeat(100)}\n\n${v.THREADS_LINK}` }), BOOK);
+  assert(legacy.ok && legacy.value.threads_text === 'い'.repeat(100), `以前の形: ${JSON.stringify(legacy.value.threads_text)}`);
   assert(!v.validatePlan(makePlan({ threads_text: 'あ'.repeat(59) }), BOOK).ok, '短すぎる本文が通っています');
   assert(!v.validatePlan(makePlan({ threads_text: `${'あ'.repeat(100)} #読書` }), BOOK).ok, '本文の # が通っています');
   assert(!v.validatePlan(makePlan({ threads_text: `${'あ'.repeat(100)} https://example.com/x` }), BOOK).ok, '本文のURLが通っています');
-  assertEq(Array.from('😀'.repeat(459)).length, 459, '絵文字も1文字');
+  assertEq(Array.from('😀'.repeat(300)).length, 300, '絵文字も1文字');
 });
 
-test('Threads のリンク: https://syudoku.com/?utm_source=threads。459字は「500 − リンク − 区切り」から出ている（リンクを変えたら上限も変わる）', async () => {
+test('Threads のリンク: 返信に付けるリンクは https://syudoku.com/?utm_source=threads。保存のときも本文には付かない', async () => {
   const v = lib('sns-validate.js');
   assert(v.THREADS_LINK === 'https://syudoku.com/?utm_source=threads', `リンク ${v.THREADS_LINK}`);
   const u = new URL(v.THREADS_LINK);
   assert(u.origin === 'https://syudoku.com' && u.searchParams.get('utm_source') === 'threads', 'utm_source=threads が付いていません');
-  const linkLen = Array.from(v.THREADS_LINK).length;
-  assertEq([linkLen, v.THREADS_MAX, v.THREADS_BODY_MAX], [39, 500, 500 - 39 - 2], 'リンク長・合計・本文の上限');
-  // 区切り（空行）を含めて、本文459字＋リンクがちょうど500字。1字増えたら 501 字になる
-  const full = v.validatePlan(makePlan({ threads_text: 'あ'.repeat(459) }), BOOK).value.threads_text;
-  assert(Array.from(full).length === 500 && full.endsWith(`\n\n${v.THREADS_LINK}`), `合計 ${Array.from(full).length}字`);
-  assert(Array.from(`${'あ'.repeat(460)}\n\n${v.THREADS_LINK}`).length === 501, '460字なら501字');
-  // 実際に公開に使う本文も、このリンクで終わる（生成の保存・管理画面の保存の両方）
   const saved = v.validateForSave(makePlan({ threads_text: 'あ'.repeat(100) }), BOOK).value.threads_text;
-  assert(saved.endsWith(`\n\n${v.THREADS_LINK}`), '保存のときもリンクが付く');
+  assert(!saved.includes('http'), '保存のときも、本文にリンクは付かない');
 });
 
 test('配信の時刻: 配信の案内に、10時以外の時刻（朝9時・9:00 など）が入っていたら不合格。10時・時刻なし・配信と関係ない時刻・「3時間」（長さ）は通る', async () => {
@@ -286,7 +280,7 @@ test('プロンプト: 週読の編集者（誤字「件」なし）・声・想
   assert(sys.includes('週読」の編集者') && !sys.includes('マーケター件') && !sys.includes('件コピーライター'), 'ペルソナ');
   assert(sys.includes('断言する') && sys.includes('体言止め') && sys.includes('読む時間がない人'), '声・想定読者');
   for (const words of Object.values(v.FORBIDDEN_WORDS)) for (const w of words) assert(sys.includes(`「${w}」`), `禁止語「${w}」がプロンプトにありません`);
-  assert(sys.includes('459字以内') && sys.includes('プロフィールのリンクから') && sys.includes('30字以内'), '制限');
+  assert(sys.includes('300字以内') && sys.includes('プロフィールのリンクから') && sys.includes('30字以内'), '制限');
   assert(sys.includes('「#」も URL も書かない') && sys.includes('題名をそのまま繰り返してはいけません'), '本文・hook の注意');
   const user = p.buildUserPrompt({ book: BOOK, research: '調査メモ', feedback: null });
   assert(user.includes(BOOK.title) && user.includes(BOOK.author) && user.includes(BOOK.quote) && user.includes('調査メモ'), '本のデータ');
@@ -364,7 +358,7 @@ test('ジョブ: 成功（毎週の自動・DRY RUN）— 10枚の画像が dryr
   assert(row.gen_status === 'ready' && row.gen_error === null && row.status === 'draft', `gen_status=${row.gen_status} status=${row.status}`);
   assert(row.image_urls.length === 10 && row.image_urls.every((u, i) => new RegExp(`/dryrun/post-1/\\d+/slide_${String(i + 1).padStart(2, '0')}\\.jpg$`).test(u)), JSON.stringify(row.image_urls.slice(0, 2)));
   assert(sb._files.size === 10 && [...sb._files.keys()].every((k) => k.includes('/dryrun/post-1/')) && [...sb._files.values()].every((b) => b.length > 1000), 'Storage の保存');
-  assert(row.hook === '一粒の甘さに、世界が溶けている。' && row.threads_text.endsWith('utm_source=threads') && row.threads_topic_tag === '読書' && row.hashtags.length === 25 && row.slides.length === 10, '内容の保存');
+  assert(row.hook === '一粒の甘さに、世界が溶けている。' && row.threads_text === makePlan().threads_text && row.threads_topic_tag === '読書' && row.hashtags.length === 25 && row.slides.length === 10, '内容の保存');
   assert(row.book_title === BOOK.title && row.issue_label === '第44週' && row.book_slug === BOOK.slug, '本の情報（機械的に決めたもの）');
   assertEq(row.render_warnings, [], '警告なし');
   assert(n.calls.ready.length === 1 && n.calls.ready[0].bookTitle === BOOK.title && n.calls.failure.length === 0, '通知');
@@ -445,8 +439,8 @@ test('ジョブ: 本のデータは microCMS が先。無ければ元のURLの�
 });
 
 // ═══ 5) 毎週の自動下書き（sns-draft-weekly.js）══════════════════════════════
-test('毎週: 今日の本が無ければ何もしない／あれば行を作って起動（承認はしない・draft）／2回目は作らない', async () => {
-  resetEnv({ SNS_DRY_RUN: 'true' });
+test('毎週: 今日の本が無ければ何もしない／あれば行を作って起動（承認はしない・draft）／2回目は作らない（SNS_DRAFT_GENERATOR=api のとき）', async () => {
+  resetEnv({ SNS_DRY_RUN: 'true', SNS_DRAFT_GENERATOR: 'api' });
   const { run } = fn('sns-draft-weekly.js');
   const started = [];
   const internal = { callInternal: async (name, payload) => { started.push({ name, payload }); } };
@@ -476,7 +470,7 @@ test('毎週: 検証用（DRY RUN）の行と本番の行は、別々に数え�
   const { run } = fn('sns-draft-weekly.js');
   const internal = { callInternal: async () => {} };
   const n = spyNotify();
-  resetEnv({});
+  resetEnv({ SNS_DRAFT_GENERATOR: 'api' });
   let sb = fakeSupabase(); sb.uniqueWeeklyAuto = true;
   sb._db.sns_posts.push({ id: 't', origin: 'weekly_auto', book_slug: BOOK.slug, status: 'draft', is_test: true });
   let r = (await quiet(() => run({ supabase: sb, deps: { books: fakeBooks(), internal, notify: n.notify } }))).value;
@@ -496,15 +490,34 @@ test('毎週: 検証用（DRY RUN）の行と本番の行は、別々に数え�
 
 test('毎週: 起動に失敗したら、行を failed にして通知する。環境変数が足りないときは、何が足りないかを返す', async () => {
   const { run, handler } = fn('sns-draft-weekly.js');
-  resetEnv({ SNS_DRY_RUN: 'true' });
+  resetEnv({ SNS_DRY_RUN: 'true', SNS_DRAFT_GENERATOR: 'api' });
   const n = spyNotify();
   const sb = fakeSupabase();
   const r = (await quiet(() => run({ supabase: sb, deps: { books: fakeBooks(), internal: { callInternal: async () => { throw new Error('未実装'); } }, notify: n.notify } }))).value;
   assert(r.status === 'start_failed' && sb._db.sns_posts[0].gen_status === 'failed' && sb._db.sns_posts[0].gen_error.includes('生成を開始できませんでした'), JSON.stringify(sb._db.sns_posts[0]));
   assert(n.calls.failure.length === 1 && n.calls.failure[0].origin === 'weekly_auto', '失敗の通知');
-  resetEnv({ SNS_DRY_RUN: 'true', SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_KEY: 'dummy' });
+  resetEnv({ SNS_DRY_RUN: 'true', SNS_DRAFT_GENERATOR: 'api', SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_KEY: 'dummy' });
   const res = (await quiet(() => handler())).value;
   assert(res.statusCode === 500 && JSON.parse(res.body).error.includes('MICROCMS_API_KEY が未設定です'), res.body);
+});
+
+test('毎週: SNS_DRAFT_GENERATOR が未設定・claude_task・不明な値のときは、API を呼ばず（本の取得も行の作成もせず）ログだけで終わる。api のときだけ生成する', async () => {
+  const { run, draftGenerator } = fn('sns-draft-weekly.js');
+  const internal = { callInternal: async () => { throw new Error('呼んではいけません'); } };
+  const books = { fetchBooksPublishedOn: async () => { throw new Error('本の取得をしてはいけません'); } };
+  for (const extra of [{}, { SNS_DRAFT_GENERATOR: 'claude_task' }, { SNS_DRAFT_GENERATOR: 'typo' }, { SNS_DRAFT_GENERATOR: '' }]) {
+    resetEnv({ SNS_DRY_RUN: 'true', ...extra });
+    assert(draftGenerator() === 'claude_task', `既定は claude_task: ${JSON.stringify(extra)}`);
+    const sb = fakeSupabase();
+    const { value: r, logs } = await quiet(() => run({ supabase: sb, deps: { books, internal } }));
+    assert(r.status === 'skipped_claude_task' && sb._db.sns_posts.length === 0, JSON.stringify(r));
+    assert(logs.some((l) => l.includes('claude_task')), 'ログを残す');
+  }
+  resetEnv({ SNS_DRY_RUN: 'true', SNS_DRAFT_GENERATOR: 'api' });
+  assert(draftGenerator() === 'api', 'api');
+  const started = [];
+  const r = (await quiet(() => run({ supabase: fakeSupabase(), deps: { books: fakeBooks({ ...BOOK, issueLabel: '第46週' }), internal: { callInternal: async (n) => { started.push(n); } }, notify: spyNotify().notify } }))).value;
+  assert(r.status === 'started' && started[0] === 'generate', JSON.stringify(r));
 });
 
 test('netlify.toml: sns-draft-weekly は毎週土曜 10:05 JST（UTC 5 1 * * 6）。send-weekly（10:00）の5分後', async () => {
@@ -616,7 +629,7 @@ async function runDb(steps) {
     const r = (await quiet(() => runGenerateJob({ supabase, postId, skipResearch: true, deps: { client: fakeClient([planResp(makePlan())]), notify: n.notify, books: fakeBooks({ ...BOOK, slug: smokeSlug }) } }))).value;
     ok('生成ジョブが成功する（偽の Claude）', r.ok, JSON.stringify(r));
     const row = (await supabase.from('sns_posts').select('*').eq('id', postId).maybeSingle()).data;
-    ok('gen_status=ready・status=draft のまま・内容が保存されている', row.gen_status === 'ready' && row.status === 'draft' && row.slides.length === 10 && row.threads_text.endsWith('utm_source=threads') && row.hashtags.length === 25 && row.hook, `${row.gen_status}/${row.status}`);
+    ok('gen_status=ready・status=draft のまま・内容が保存されている', row.gen_status === 'ready' && row.status === 'draft' && row.slides.length === 10 && row.threads_text && !row.threads_text.includes('http') && row.hashtags.length === 25 && row.hook, `${row.gen_status}/${row.status}`);
     ok('画像10枚が、Storage の dryrun/ 配下に保存されている', row.image_urls.length === 10 && row.image_urls.every((u) => u.includes('/dryrun/')), `${row.image_urls.length}枚`);
     const head = await fetch(row.image_urls[0], { method: 'HEAD' });
     ok('画像の公開URLを開ける（image/jpeg）', head.ok && /image\/jpeg/.test(head.headers.get('content-type') || ''), `${head.status} ${head.headers.get('content-type')}`);

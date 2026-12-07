@@ -268,8 +268,8 @@ test('下書きを直す: 構造の違反は保存しない（400）／禁止語
   resetEnv({});
   const { deps, calls } = adminDeps();
   const sb = seed();
-  const tooLong = await assertHttp(() => run(sb, 'update_draft', { post_id: 'post-1', patch: { threads_text: 'あ'.repeat(460) } }, { deps }), 400, '保存できません');
-  assert(tooLong.extra.errors.some((e) => e.field === 'threads_text' && e.message.includes('459字以内')), JSON.stringify(tooLong.extra.errors));
+  const tooLong = await assertHttp(() => run(sb, 'update_draft', { post_id: 'post-1', patch: { threads_text: 'あ'.repeat(301) } }, { deps }), 400, '保存できません');
+  assert(tooLong.extra.errors.some((e) => e.field === 'threads_text' && e.message.includes('300字以内')), JSON.stringify(tooLong.extra.errors));
   assert(sb._db.sns_posts[0].threads_text === validPost().threads_text, '保存されています');
   await assertHttp(() => run(sb, 'update_draft', { post_id: 'post-1', patch: { threads_text: 'あ'.repeat(100) + ' #読書' } }, { deps }), 400);
   await assertHttp(() => run(sb, 'update_draft', { post_id: 'post-1', patch: { threads_topic_tag: 'a.b' } }, { deps }), 400);
@@ -809,6 +809,17 @@ test('公開の本体（runPublishJob）: force を publishOne に渡す', async
   sb = seed({ post: { status: 'approved' }, pubs: [STUCK] });
   const r = await runPublishJob({ supabase: sb, publicationId: 'pub-1', force: true, deps });
   assert(r.ok && sb._db.sns_publications[0].status === 'published', 'force なら取れるはず');
+});
+
+test('画像待ち（needs_render）の下書き: 承認できない・直せない（画像を作成中として扱う）。ready になれば承認できる', async () => {
+  resetEnv({});
+  const { deps } = adminDeps();
+  const sb = seed({ post: { gen_status: 'needs_render', image_urls: [] } });
+  await assertHttp(() => run(sb, 'approve', { post_id: 'post-1' }, { deps }), 409, '作成中');
+  await assertHttp(() => run(sb, 'update_draft', { post_id: 'post-1', patch: { caption: lib('sns-validate.js').IG_PROFILE_LINK_TEXT.repeat(10) } }, { deps }), 409, '作成中');
+  assert(sb._db.sns_posts[0].status === 'draft', '承認されていない');
+  sb._db.sns_posts[0].gen_status = 'ready'; sb._db.sns_posts[0].image_urls = IMAGES;
+  assert((await run(sb, 'approve', { post_id: 'post-1' }, { deps })).status === 200, 'ready になれば承認できる');
 });
 
 test('netlify.toml: sns-publish-due は15分ごと。sns-draft-weekly と send-weekly のスケジュールは変わっていない', async () => {

@@ -197,7 +197,7 @@ const actions = {
     if (post.status === 'archived') throw conflict('アーカイブ済みの下書きは直せません。');
     const pubs = await publicationsOf(supabase, post.id);
     if (pubs.some((p) => p.status === 'publishing')) throw conflict('公開中の媒体があるため、いまは直せません。公開が終わってから直してください。');
-    if (post.gen_status === 'generating') throw conflict('画像を作成中のため、いまは直せません。終わってから直してください。');
+    if (post.gen_status === 'generating' || post.gen_status === 'needs_render') throw conflict('画像を作成中のため、いまは直せません。終わってから直してください。');
 
     // 直した内容を重ねて、検証する（保存の時点では、構造・長さの違反だけを止める）
     const merged = { ...contentOf(post), ...patch };

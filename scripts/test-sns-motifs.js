@@ -169,12 +169,12 @@ test('Threads の型: プロンプトに6ブロック（問いかけ→どんな
   const at = ['問いかけ', 'どんな話か', '具体的な場面や例を3つ', '読み終えたあとに残るもの', '著者名『書名』', plan.THREADS_CLOSING].map((w) => sys.indexOf(w, sys.indexOf('# Threads')));
   assert(at.every((i) => i > 0) && at.every((x, i) => i === 0 || x > at[i - 1]), `6ブロックの順序: ${JSON.stringify(at)}`);
   assertEq(plan.THREADS_CLOSING, '毎週土曜の朝、1冊だけ届く無料のメールです。', '固定の1行');
-  assert(sys.includes('459字以内') && sys.includes('「#」も URL も書かない'), '上限・# と URL');
+  assert(sys.includes('300字以内') && sys.includes('「#」も URL も書かない'), '上限・# と URL');
   // 型どおりの本文は、検証を通る（固定の1行を含む。配信の時刻を書かないので、誤った時刻の検査にも掛からない）
   const body = ['最後に手書きで宛名を書いたのは、誰宛てでしたか。', '鎌倉の代書屋・鳩子が、人に代わって手紙を書く。祖母から受け継いだ文具店が舞台。', '亡き人への最後の手紙\n絶縁の知らせ\n借金の断りの文面', '言葉を選ぶことは、相手を思うことだと知る。', '小川糸『ツバキ文具店』', plan.THREADS_CLOSING].join('\n\n');
   const r = v.validateForSave({ ...makePlan(), threads_text: body }, BOOK);
   assertEq(r.errors.filter((e) => e.field === 'threads_text'), [], '型どおりの本文');
-  assert(r.value.threads_text.startsWith(body) && r.value.threads_text.endsWith(v.THREADS_LINK), '末尾にリンクが付く');
+  assert(r.value.threads_text === body && Array.from(body).length <= v.THREADS_BODY_MAX, '本文はそのまま保存される（リンクは付かない・300字以内）');
 });
 
 (async () => {

@@ -18,11 +18,25 @@ const internal = require('./lib/internal');
 const notify = require('./lib/notify');
 
 /**
+ * 下書きの文章を誰が作るか。環境変数 SNS_DRAFT_GENERATOR：
+ *   'claude_task' … Cowork の Claude が Supabase に直接書く（Anthropic API は呼ばない）。未設定・不明な値もこちら
+ *   'api'         … 従来どおり、Anthropic API で生成する（API 課金あり）
+ */
+function draftGenerator() {
+  return process.env.SNS_DRAFT_GENERATOR === 'api' ? 'api' : 'claude_task';
+}
+
+/**
  * 本体（テストでは deps で差し替える）。戻り値は { status, ... }。
- *   status: 'no_book' | 'already_exists' | 'started' | 'start_failed'
+ *   status: 'skipped_claude_task' | 'no_book' | 'already_exists' | 'started' | 'start_failed'
  */
 async function run({ supabase, now = new Date(), deps = {} }) {
   const d = { books, internal, notify, ...deps };
+
+  if (draftGenerator() === 'claude_task') {
+    console.log('[sns-draft-weekly] SNS_DRAFT_GENERATOR=claude_task：Anthropic API は呼びません。下書きは Cowork の Claude が書きます（ログだけ残して終了）。');
+    return { status: 'skipped_claude_task' };
+  }
 
   const published = await d.books.fetchBooksPublishedOn(now);
   if (!published.length) {
@@ -109,4 +123,5 @@ exports.handler = async function (event) {
 };
 
 exports.run = run;
+exports.draftGenerator = draftGenerator;
 exports.testNow = testNow;

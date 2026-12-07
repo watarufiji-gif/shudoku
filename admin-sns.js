@@ -11,7 +11,7 @@
 
   // sns-validate.js / sns-admin-actions.js と同じ値（サーバー側が正本。画面は表示と入力補助だけ）
   const THREADS_LINK = 'https://syudoku.com/?utm_source=threads';
-  const THREADS_BODY_MAX = 459;
+  const THREADS_BODY_MAX = 300;
   const HOOK_MAX = 30;
   const MAX_ATTEMPTS = 3;
   const CONFIRM_FORCE = '公開されていないことを、InstagramまたはThreadsで確認しました';
@@ -313,8 +313,13 @@
     };
   }
 
+  // 画像を作っている最中（Cowork の下書きが画像待ち＝needs_render、作成中＝generating）。ready になるまで、承認も編集もできない
+  function isBuilding(post) {
+    return post.gen_status === 'generating' || post.gen_status === 'needs_render';
+  }
+
   function badgeFor(post) {
-    if (post.gen_status === 'generating') return '<span class="badge busy"><span class="spinner" style="width:10px;height:10px;margin-right:4px"></span>生成中</span>';
+    if (isBuilding(post)) return '<span class="badge busy"><span class="spinner" style="width:10px;height:10px;margin-right:4px"></span>画像を作成中</span>';
     if (post.gen_status === 'failed') return '<span class="badge failed">画像の作成に失敗</span>';
     if (post.status === 'approved') return '<span class="badge approved">承認済み</span>';
     if (post.status === 'archived') return '<span class="badge canceled">アーカイブ</span>';
@@ -340,7 +345,7 @@
   function thumbsHtml(post) {
     const urls = post.image_urls || [];
     const over = new Set((post.render_warnings || []).map((w) => Number(w.slide)));
-    if (post.gen_status === 'generating') {
+    if (isBuilding(post)) {
       return '<div class="skeleton"><span class="spinner"></span>画像を作成中です（約1分）。終わると自動で表示されます。</div>';
     }
     if (post.gen_status === 'failed') {
@@ -371,7 +376,7 @@
 
   function cardHtml(post) {
     const e = currentEdit(post);
-    const locked = post.gen_status === 'generating';
+    const locked = isBuilding(post);
     const editable = post.status !== 'archived' && !locked;
     const id = esc(post.id);
     return '<article class="draft' + (post.is_test ? ' is-test' : '') + '" data-post="' + id + '">' +
@@ -392,7 +397,7 @@
         '<input type="text" id="ht-' + id + '" data-f="hashtags" data-post="' + id + '" value="' + esc(e.hashtags) + '"' + (editable ? '' : ' disabled') + '></div>' +
         '<div class="field"><label for="th-' + id + '"><span>Threads 本文</span><span class="counter" data-c="threads"></span></label>' +
         '<textarea id="th-' + id + '" data-f="threads" data-post="' + id + '"' + (editable ? '' : ' disabled') + '>' + esc(e.threads) + '</textarea>' +
-        '<div class="fixed">＋ 末尾にリンクが自動で付きます：' + esc(THREADS_LINK) + '</div></div>' +
+        '<div class="fixed">本文にリンクは入れません。公開のあと、自分の投稿への返信として自動で付きます：' + esc(THREADS_LINK) + '</div></div>' +
         '<div class="field"><label for="tp-' + id + '"><span>トピックタグ（1つ）</span></label>' +
         '<input type="text" id="tp-' + id + '" data-f="topic" data-post="' + id + '" value="' + esc(e.topic) + '"' + (editable ? '' : ' disabled') + '></div>' +
         '</details>') +

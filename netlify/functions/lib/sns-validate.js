@@ -60,9 +60,8 @@ function findWrongDeliveryTimes(text) {
 
 // ── 長さ・形式の決まり ──────────────────────────────────────────────────────
 const THREADS_LINK = 'https://syudoku.com/?utm_source=threads';
-const THREADS_MAX = 500; // 本文＋リンクの合計（Threads の上限）
-const THREADS_SEPARATOR = '\n\n'; // 本文とリンクの間
-const THREADS_BODY_MAX = THREADS_MAX - Array.from(THREADS_LINK).length - THREADS_SEPARATOR.length; // 本文だけの上限（459字）
+// 本文にリンクは入れない。リンクは、公開が成功したあとに、自分の投稿への返信として自動で付ける（lib/publish.js）。
+const THREADS_BODY_MAX = 300; // 本文の上限（Threads 自体の上限は500字）
 const THREADS_BODY_MIN = 60;
 const HOOK_MAX = 30;
 const NUM_SLIDES = 10;
@@ -200,17 +199,16 @@ function validatePlan(plan, book) {
   const tagsLength = hashtags.reduce((n, t) => n + len(t) + 2, 0);
   if (len(caption) + tagsLength > IG_CAPTION_WITH_TAGS_MAX) add('caption', `キャプションとハッシュタグの合計が${IG_CAPTION_WITH_TAGS_MAX}字を超えています。`);
 
-  // ── Threads 本文（末尾のリンクは機械的に付ける）──
+  // ── Threads 本文（リンクは入れない。以前の形で保存された末尾のリンクは、ここで取り除く）──
   const threadsBody = String(p.threads_text == null ? '' : p.threads_text).split(THREADS_LINK).join('').trim();
   if (len(threadsBody) > THREADS_BODY_MAX) {
-    add('threads_text', `Threads の本文は、リンクの分を除いて${THREADS_BODY_MAX}字以内にしてください（現在${len(threadsBody)}字）。目安は200〜350字です。`);
+    add('threads_text', `Threads の本文は、${THREADS_BODY_MAX}字以内にしてください（現在${len(threadsBody)}字）。目安は200〜280字です。`);
   }
   if (len(threadsBody) < THREADS_BODY_MIN) add('threads_text', `Threads の本文が短すぎます（${len(threadsBody)}字。${THREADS_BODY_MIN}字以上）。`);
   if (/[#＃]/.test(threadsBody)) add('threads_text', 'Threads の本文に「#」を入れないでください（トピックタグは別の項目に1つだけ）。');
-  if (/https?:\/\//i.test(threadsBody)) add('threads_text', 'Threads の本文に URL を入れないでください（リンクは末尾に自動で付けます）。');
+  if (/https?:\/\//i.test(threadsBody)) add('threads_text', 'Threads の本文に URL を入れないでください（リンクは、公開のあと、返信として自動で付きます）。');
   forbidden('threads_text', threadsBody);
-  const threadsText = `${threadsBody}${THREADS_SEPARATOR}${THREADS_LINK}`;
-  if (len(threadsText) > THREADS_MAX) add('threads_text', `リンクを付けると${THREADS_MAX}字を超えます（${len(threadsText)}字）。`);
+  const threadsText = threadsBody;
 
   // ── トピックタグ ──
   const topicTag = normalizeTag(p.threads_topic_tag);
@@ -249,7 +247,6 @@ module.exports = {
   findWrongDeliveryTimes,
   validateForSave,
   THREADS_LINK,
-  THREADS_MAX,
   THREADS_BODY_MAX,
   HOOK_MAX,
   NUM_SLIDES,

@@ -68,6 +68,26 @@ function notifyPublishFailure({ platform, publicationId, postId, attempts, error
   );
 }
 
+/** Threads の本体は公開できたが、リンクの返信が失敗したことを知らせる（本体は published のまま。返信は自動では再試行しない）。 */
+function notifyReplyFailure({ publicationId, postId, permalink, error }, opts) {
+  return sendNotification(
+    {
+      subject: '【週読】Threads の投稿は公開されましたが、リンクの返信に失敗しました',
+      text: [
+        'Threads の本体は公開されています（再投稿は不要です）。ただし、自分の投稿への返信（サイトのリンク）が付きませんでした。',
+        '',
+        `エラー: ${error}`,
+        permalink ? `投稿: ${permalink}` : null,
+        `公開ID: ${publicationId}`,
+        `下書きID: ${postId}`,
+        '',
+        '返信は自動では再試行しません。必要なら、Threads で手動で返信してください。',
+      ].filter((l) => l !== null).join('\n'),
+    },
+    opts
+  );
+}
+
 /** 止まったままの公開が、実際には公開済みだった（または、確認できない）ことを通知する。 */
 function notifyPublishedUnknown({ platform, publicationId, postId, state, detail }, opts) {
   const label = platform === 'threads' ? 'Threads' : 'Instagram';
@@ -198,4 +218,4 @@ function notifyGenerateFailure({ bookTitle, postId, origin, error }, opts) {
   );
 }
 
-module.exports = { sendNotification, notifyInsightsAuthError, notifyTokenRefreshFailure, notifyPublishFailure, notifyPublishedUnknown, notifyForceRepublish, notifyDraftReady, notifyGenerateFailure, adminUrl };
+module.exports = { sendNotification, notifyInsightsAuthError, notifyTokenRefreshFailure, notifyPublishFailure, notifyPublishedUnknown, notifyReplyFailure, notifyForceRepublish, notifyDraftReady, notifyGenerateFailure, adminUrl };

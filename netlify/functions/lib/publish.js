@@ -20,6 +20,7 @@ const tokens = require('./tokens');
 const notify = require('./notify');
 const { requireEnv } = require('./env');
 const { isDryRun } = require('./dry-run');
+const { THREADS_LINK } = require('./sns-validate');
 
 const CLAIMABLE = ['scheduled', 'failed'];
 // 自動の再試行の上限（attempts がこの値以上の failed は、自動では再試行しない）
@@ -53,6 +54,31 @@ function normalizeHashtags(hashtags) {
 function buildInstagramCaption(post) {
   const tags = normalizeHashtags(post.hashtags).map((h) => `#${h}`).join(' ');
   return [post.caption, tags].filter(Boolean).join('\n\n');
+}
+
+/**
+ * Threads の公開が成功したあとの返信（THREADS_LINK）。失敗しても、本体は published のまま扱う：
+ * エラーを error_message に保存し、メールで知らせる。返信は自動では再試行しない（二重の返信を避けるため）。
+ */
+async function postThreadsReply({ d, update, claimed, env, accessToken, mediaId, permalink, publicationId }) {
+  try {
+    const replyId = await d.threads.publishReply({ userId: env.THREADS_USER_ID, accessToken, replyToId: mediaId, text: THREADS_LINK });
+    return { ok: true, replyId };
+  } catch (err) {
+    const message = `返信（リンク）の投稿に失敗しました。本体は公開済みです: ${safeMessage(err)}`.slice(0, 500);
+    try {
+      const { error } = await update({ error_message: message });
+      if (error) console.error(`[publish] 返信の失敗の保存に失敗しました（公開ID ${publicationId}）: ${error.message}`);
+    } catch (saveErr) {
+      console.error(`[publish] 返信の失敗の保存に失敗しました（公開ID ${publicationId}）: ${saveErr.message}`);
+    }
+    try {
+      await d.notify.notifyReplyFailure({ publicationId, postId: claimed.post_id, permalink, error: message });
+    } catch (notifyErr) {
+      console.error(`[publish] 返信の失敗のメールを送れませんでした（公開ID ${publicationId}）: ${notifyErr.message}`);
+    }
+    return { ok: false, error: message };
+  }
 }
 
 /**
@@ -202,7 +228,12 @@ async function publishOne({ supabase, publicationId, deps = {}, force = false })
       console.error(`[publish] 公開後の保存に失敗しました（公開ID ${publicationId}）: ${saveErr.message}`);
       return fail(new Error(`公開は完了しましたが、結果の保存に失敗しました: ${saveErr.message}`));
     }
-    return { ok: true, platform, externalId: result.mediaId, permalink: result.permalink, dryRun: isDryRun() };
+    // 5) Threads は、本文にリンクを入れない代わりに、公開のあと、自分の投稿への返信としてリンクを付ける
+    let reply;
+    if (platform === 'threads') {
+      reply = await postThreadsReply({ d, update, claimed, env, accessToken, mediaId: result.mediaId, permalink: result.permalink, publicationId });
+    }
+    return { ok: true, platform, externalId: result.mediaId, permalink: result.permalink, dryRun: isDryRun(), ...(reply ? { reply } : {}) };
   } catch (err) {
     // 公開は済んだが、external_id を保存できなかった：自動では再試行しない（再投稿＝二重投稿を避ける）。
     // 再試行の対象から外すため attempts を上限にし、メールで「手動で確認」を知らせる

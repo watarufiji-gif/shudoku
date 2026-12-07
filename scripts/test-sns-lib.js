@@ -118,7 +118,7 @@ function seed({ postStatus = 'approved', platform = 'instagram', pubStatus = 'sc
 }
 
 function spyDeps(overrides = {}) {
-  const calls = { instagram: [], threads: [], getPermalink: [], notify: [] };
+  const calls = { instagram: [], threads: [], getPermalink: [], notify: [], reply: [], replyNotify: [] };
   const deps = {
     instagram: {
       publishCarousel: async (a) => { calls.instagram.push(a); if (a.onContainer) await a.onContainer('cont-ig'); if (a.onPublished) await a.onPublished('media-ig'); return { mediaId: 'media-ig', permalink: 'https://www.instagram.com/p/XYZ/', containerId: 'cont-ig' }; },
@@ -127,8 +127,12 @@ function spyDeps(overrides = {}) {
     threads: {
       publishCarousel: async (a) => { calls.threads.push(a); if (a.onContainer) await a.onContainer('cont-th'); if (a.onPublished) await a.onPublished('media-th'); return { mediaId: 'media-th', permalink: 'https://www.threads.com/@x/post/1', containerId: 'cont-th' }; },
       getPermalink: async (a) => { calls.getPermalink.push(a); return 'https://www.threads.com/@x/post/1'; },
+      publishReply: async (a) => { calls.reply.push(a); return 'reply-th'; },
     },
-    notify: { notifyPublishFailure: async (a) => { calls.notify.push(a); return { sent: false }; } },
+    notify: {
+      notifyPublishFailure: async (a) => { calls.notify.push(a); return { sent: false }; },
+      notifyReplyFailure: async (a) => { calls.replyNotify.push(a); return { sent: false }; },
+    },
     ...overrides,
   };
   return { deps, calls };
@@ -824,6 +828,182 @@ async function runDbSmoke() {
   ok('subscribers の件数が変わっていない', subsBefore === subsAfter, `${subsBefore}→${subsAfter}`);
   return steps;
 }
+
+// ── Threads：公開のあと、自分の投稿への返信としてリンクを付ける ───────────────────
+test('publish(Threads): 公開が成功したら、本体の投稿IDへの返信として https://syudoku.com/?utm_source=threads を付ける。Instagram には付けない', async () => {
+  resetEnv({ THREADS_USER_ID: 'TH1', IG_USER_ID: 'IG1' });
+  const { publishOne } = lib('publish.js');
+  const { THREADS_LINK } = lib('sns-validate.js');
+  const supabase = seed({ platform: 'threads' });
+  const { deps, calls } = spyDeps();
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  assert(r.ok && r.reply && r.reply.ok === true, JSON.stringify(r));
+  assert(calls.reply.length === 1 && calls.reply[0].replyToId === 'media-th' && calls.reply[0].text === THREADS_LINK && calls.reply[0].userId === 'TH1', JSON.stringify(calls.reply));
+  assert(!calls.threads[0].text.includes('http'), '本体の本文にリンクは入らない');
+  assert(supabase._db.sns_publications[0].status === 'published' && supabase._db.sns_publications[0].error_message === null, '本体は published・エラーなし');
+  // Instagram は返信しない
+  const ig = seed({ platform: 'instagram' });
+  const s2 = spyDeps();
+  const r2 = await publishOne({ supabase: ig, publicationId: 'pub-1', deps: s2.deps });
+  assert(r2.ok && !r2.reply && s2.calls.reply.length === 0, 'Instagram に返信は付けない');
+});
+
+test('publish(Threads): 返信が失敗しても、本体は published のまま。エラーを保存し、メールで知らせる。自動の再試行はしない', async () => {
+  resetEnv({ THREADS_USER_ID: 'TH1' });
+  const { publishOne } = lib('publish.js');
+  const supabase = seed({ platform: 'threads' });
+  const { deps, calls } = spyDeps();
+  deps.threads.publishReply = async () => { throw new Error('reply boom https://graph.threads.net/x?access_token=SECRET_TH_TOKEN_456&a=1'); };
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  const row = supabase._db.sns_publications[0];
+  assert(r.ok === true && r.reply && r.reply.ok === false, JSON.stringify(r));
+  assert(row.status === 'published' && row.external_id === 'media-th' && row.permalink, `本体は published: ${JSON.stringify(row)}`);
+  assert(row.error_message.includes('返信') && row.error_message.includes('reply boom') && !row.error_message.includes('SECRET_TH_TOKEN_456'), `エラーの保存（トークンは伏せる）: ${row.error_message}`);
+  assert(calls.replyNotify.length === 1 && calls.replyNotify[0].publicationId === 'pub-1' && calls.replyNotify[0].permalink && !calls.replyNotify[0].error.includes('SECRET_TH_TOKEN_456'), '通知');
+  assert(calls.notify.length === 0, '公開の失敗の通知は出さない');
+  // 通知が失敗しても、公開は成功のまま
+  const s3 = seed({ platform: 'threads' });
+  const d3 = spyDeps();
+  d3.deps.threads.publishReply = async () => { throw new Error('x'); };
+  d3.deps.notify.notifyReplyFailure = async () => { throw new Error('mail down'); };
+  const { value: r3 } = await captureConsole(() => publishOne({ supabase: s3, publicationId: 'pub-1', deps: d3.deps }));
+  assert(r3.ok && s3._db.sns_publications[0].status === 'published', '通知が失敗しても published');
+  // 公開済みの行は、もう一度実行しても取られない（返信の再試行・二重投稿をしない）
+  const again = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  assert(again.skipped && calls.replyNotify.length === 1, '再実行されない（返信も通知も増えない）');
+});
+
+test('publish(Threads): permalink の取得だけをやり直す経路（external_id あり）でも、公開の成功のあとに返信を付ける（再投稿はしない）', async () => {
+  resetEnv({ THREADS_USER_ID: 'TH1' });
+  const { publishOne } = lib('publish.js');
+  const supabase = seed({ platform: 'threads', pubStatus: 'failed', pub: { external_id: 'media-old', container_id: 'cont-old', attempts: 1 } });
+  const { deps, calls } = spyDeps();
+  const r = await publishOne({ supabase, publicationId: 'pub-1', deps });
+  assert(r.ok && calls.threads.length === 0 && calls.reply.length === 1 && calls.reply[0].replyToId === 'media-old', JSON.stringify({ r, reply: calls.reply }));
+});
+
+test('threads.publishReply: DRY RUN は通信せず、TEXT コンテナ（reply_to_id）→ threads_publish の順にログへ。本番は TEXT コンテナ → 処理待ち → 公開。返信先が無い・本文が空は不可', async () => {
+  const th = lib('threads.js');
+  resetEnv({ SNS_DRY_RUN: 'true' });
+  const orig = global.fetch;
+  global.fetch = async () => { throw new Error('通信してはいけません'); };
+  let r; let logs;
+  try { ({ value: r, logs } = await captureConsole(() => th.publishReply({ userId: 'TH1', accessToken: 'SECRET_TH_TOKEN', replyToId: 'dryrun_1', text: 'https://syudoku.com/?utm_source=threads' }))); } finally { global.fetch = orig; }
+  const posts = logs.filter((l) => l.includes('POST'));
+  assert(posts.length === 2 && posts[0].includes('"media_type":"TEXT"') && posts[0].includes('"reply_to_id":"dryrun_1"') && posts[1].includes('threads_publish'), JSON.stringify(posts));
+  assert(!logs.join('\n').includes('SECRET_TH_TOKEN') && String(r).startsWith('dryrun_'), 'トークンを出さない・ダミーID');
+  resetEnv({});
+  const order = [];
+  await withFetch(async (c) => {
+    if (c.method === 'POST' && c.params.media_type === 'TEXT') { order.push('text'); assert(c.params.reply_to_id === 'm1' && c.params.text === 'リンク' && !c.params.children, JSON.stringify(c.params)); return { json: { id: 'rc' } }; }
+    if (c.method === 'GET' && c.path.endsWith('/rc')) { order.push('wait'); return { json: { status: 'FINISHED' } }; }
+    if (c.method === 'POST' && c.path.endsWith('/threads_publish')) { order.push('publish'); assert(c.params.creation_id === 'rc'); return { json: { id: 'reply-1' } }; }
+    return { status: 404, json: { error: { message: `想定外: ${c.method} ${c.path}` } } };
+  }, async () => { assert((await th.publishReply({ userId: 'U', accessToken: 'T', replyToId: 'm1', text: 'リンク', sleep: async () => {} })) === 'reply-1', '返信のID'); });
+  assertEq(order, ['text', 'wait', 'publish'], '順序');
+  await assertRejects(() => th.publishReply({ userId: 'U', accessToken: 'T', replyToId: '', text: 'x' }), '返信先');
+  await assertRejects(() => th.publishReply({ userId: 'U', accessToken: 'T', replyToId: 'm1', text: '' }), '空');
+});
+
+// ── Cowork の下書き（needs_render）を拾って、画像の作成を始める ─────────────────────
+test('sns-render-pickup: needs_render を古い順に最大3件。検証 → 条件付きで generating にして render を起動。不合格は failed＋理由', async () => {
+  resetEnv({});
+  const { pickupNeedsRender } = lib('sns-render-pickup.js');
+  const { BOOK, makePlan } = require('./lib/sns-fixtures');
+  const plan = makePlan();
+  const row = (id, at, over = {}) => ({ id, status: 'draft', gen_status: 'needs_render', origin: 'weekly_auto', is_test: false, book_title: BOOK.title, book_slug: BOOK.slug, issue_label: '第46週', slides: plan.slides, hook: plan.hook, caption: plan.caption, hashtags: plan.hashtags, threads_text: plan.threads_text, threads_topic_tag: '読書', image_urls: [], created_at: at, updated_at: at, ...over });
+  const supabase = fakeSupabase();
+  supabase._db.sns_posts.push(
+    row('p4', '2026-12-04T00:00:00Z'), row('p1', '2026-12-01T00:00:00Z'), row('p3', '2026-12-03T00:00:00Z'), row('p2', '2026-12-02T00:00:00Z'),
+    row('ready', '2026-11-01T00:00:00Z', { gen_status: 'ready' }), row('gen', '2026-11-01T00:00:00Z', { gen_status: 'generating' }), row('arch', '2026-11-01T00:00:00Z', { status: 'archived' }),
+  );
+  const started = []; const failures = [];
+  const deps = { books: { fetchBookBySlug: async () => BOOK }, callInternal: async (name, payload) => { started.push([name, payload.post_id]); }, notify: { notifyGenerateFailure: async (a) => { failures.push(a); } } };
+  const r = await pickupNeedsRender({ supabase, deps });
+  assertEq(started, [['render', 'p1'], ['render', 'p2'], ['render', 'p3']], '古い順に最大3件');
+  const get = (id) => supabase._db.sns_posts.find((p) => p.id === id);
+  assert(['p1', 'p2', 'p3'].every((id) => get(id).gen_status === 'generating' && get(id).gen_error === null), '起動した行は generating');
+  assert(get('p4').gen_status === 'needs_render' && get('ready').gen_status === 'ready' && get('arch').gen_status === 'needs_render', '4件目・対象外の行は触らない');
+  assert(r.found === 3 && r.started.length === 3, JSON.stringify(r));
+  assert(get('p1').threads_text === plan.threads_text && get('p1').slides.length === 10 && get('p1').status === 'draft', '検証後の内容が保存され、draft のまま');
+  // 次の実行で4件目
+  started.length = 0;
+  await pickupNeedsRender({ supabase, deps });
+  assertEq(started, [['render', 'p4']], '次の実行で4件目');
+  // 2回目の実行では、generating の行を再び起動しない（二重起動の防止）
+  started.length = 0;
+  const r3 = await pickupNeedsRender({ supabase, deps });
+  assert(r3.found === 0 && started.length === 0, '二重起動なし');
+  void failures;
+});
+
+test('sns-render-pickup: 検証に通らない行は failed＋gen_error（render は起動しない・メールで知らせる）。禁止語は警告なので通す。起動に失敗したら failed', async () => {
+  resetEnv({});
+  const { pickupNeedsRender } = lib('sns-render-pickup.js');
+  const { BOOK, makePlan } = require('./lib/sns-fixtures');
+  const plan = makePlan();
+  const base = { status: 'draft', gen_status: 'needs_render', origin: 'weekly_auto', is_test: false, book_title: BOOK.title, book_slug: BOOK.slug, slides: plan.slides, hook: plan.hook, caption: plan.caption, hashtags: plan.hashtags, threads_text: plan.threads_text, threads_topic_tag: '読書', image_urls: [], updated_at: '2026-12-01T00:00:00Z' };
+  const supabase = fakeSupabase();
+  supabase._db.sns_posts.push(
+    { ...base, id: 'long', created_at: '2026-12-01T00:00:00Z', threads_text: 'あ'.repeat(301) },
+    { ...base, id: 'nine', created_at: '2026-12-02T00:00:00Z', slides: plan.slides.slice(0, 9) },
+    { ...base, id: 'forbidden', created_at: '2026-12-03T00:00:00Z', caption: `${plan.caption}絶対に読んでください。` },
+  );
+  const started = []; const failures = [];
+  const deps = { books: { fetchBookBySlug: async () => BOOK }, callInternal: async (n, p) => { started.push(p.post_id); }, notify: { notifyGenerateFailure: async (a) => { failures.push(a); } } };
+  const r = await pickupNeedsRender({ supabase, deps });
+  const get = (id) => supabase._db.sns_posts.find((p) => p.id === id);
+  assert(get('long').gen_status === 'failed' && get('long').gen_error.includes('300字以内'), get('long').gen_error);
+  assert(get('nine').gen_status === 'failed' && get('nine').gen_error.includes('10枚'), get('nine').gen_error);
+  assert(get('forbidden').gen_status === 'generating' && started.join() === 'forbidden', '禁止語は警告：画像は作る（承認のときに止まる）');
+  assert(r.invalid.length === 2 && failures.length === 2 && failures[0].postId === 'long', JSON.stringify(r));
+  // 起動に失敗
+  const s2 = fakeSupabase();
+  s2._db.sns_posts.push({ ...base, id: 'x', created_at: '2026-12-01T00:00:00Z' });
+  const f2 = [];
+  const r2 = await captureConsole(() => pickupNeedsRender({ supabase: s2, deps: { ...deps, callInternal: async () => { throw new Error('HTTP 500'); }, notify: { notifyGenerateFailure: async (a) => { f2.push(a); } } } }));
+  assert(s2._db.sns_posts[0].gen_status === 'failed' && s2._db.sns_posts[0].gen_error.includes('画像の作成を開始できませんでした') && f2.length === 1 && r2.value.errors.length === 1, JSON.stringify(s2._db.sns_posts[0]));
+});
+
+test('sns-render-pickup: 同時に2つ動いても、起動は1回（条件付き更新で generating を取れた方だけ）', async () => {
+  resetEnv({});
+  const { pickupNeedsRender } = lib('sns-render-pickup.js');
+  const { BOOK, makePlan } = require('./lib/sns-fixtures');
+  const plan = makePlan();
+  const supabase = fakeSupabase();
+  supabase._db.sns_posts.push({ id: 'z', status: 'draft', gen_status: 'needs_render', origin: 'manual', is_test: false, book_title: BOOK.title, book_slug: BOOK.slug, slides: plan.slides, hook: plan.hook, caption: plan.caption, hashtags: plan.hashtags, threads_text: plan.threads_text, threads_topic_tag: '読書', image_urls: [], created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' });
+  const started = [];
+  const deps = { books: { fetchBookBySlug: async () => BOOK }, callInternal: async (n, p) => { started.push(p.post_id); }, notify: { notifyGenerateFailure: async () => {} } };
+  await Promise.all([pickupNeedsRender({ supabase, deps }), pickupNeedsRender({ supabase, deps })]);
+  assertEq(started, ['z'], '起動は1回');
+});
+
+test('sns-render-job: pickup が generating にした行を、そのまま受け取って画像を作り ready にする（Cowork の行 → ready まで）', async () => {
+  resetEnv({ SNS_DRY_RUN: 'true' });
+  const { pickupNeedsRender } = lib('sns-render-pickup.js');
+  const { runRenderJob } = lib('sns-render-job.js');
+  const { BOOK, makePlan } = require('./lib/sns-fixtures');
+  const plan = makePlan();
+  const supabase = fakeSupabase();
+  supabase._db.sns_posts.push({ id: 'cw', status: 'draft', gen_status: 'needs_render', origin: 'weekly_auto', is_test: true, book_title: BOOK.title, book_slug: BOOK.slug, slides: plan.slides, hook: plan.hook, caption: plan.caption, hashtags: plan.hashtags, threads_text: plan.threads_text, threads_topic_tag: '読書', image_urls: [], created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' });
+  let job;
+  const deps = { books: { fetchBookBySlug: async () => BOOK }, callInternal: async (n, p) => { job = p.post_id; }, notify: { notifyGenerateFailure: async () => {} } };
+  await captureConsole(() => pickupNeedsRender({ supabase, deps }));
+  assert(job === 'cw', '起動');
+  const { value: res } = await captureConsole(() => runRenderJob({ supabase, postId: job }));
+  const row = supabase._db.sns_posts[0];
+  assert(res.ok && row.gen_status === 'ready' && row.image_urls.length === 10 && row.status === 'draft', JSON.stringify({ res, gen: row.gen_status, n: row.image_urls.length }));
+});
+
+test('sns-publish-due: 最初に needs_render を拾い、拾うのに失敗しても公開の起動は続ける。netlify.toml は15分ごとのまま', async () => {
+  const src = fs.readFileSync(path.join(FUNCTIONS_DIR, 'sns-publish-due.js'), 'utf8');
+  assert(src.indexOf('pickupNeedsRender({') > 0 && src.indexOf('pickupNeedsRender({') < src.indexOf('runDue({'), '最初に拾う');
+  assert(/try \{\s*pickup = await pickupNeedsRender/.test(src), '失敗しても公開の起動は続ける');
+  assert(!/threads_publish/.test(src), 'ここから threads_publish は呼ばない');
+  const toml = fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8');
+  assert(/\[functions\."sns-publish-due"\]\s*\n\s*schedule = "\*\/15 \* \* \* \*"/.test(toml), '15分ごと');
+});
+
 
 (async () => {
   let failed = 0;
