@@ -146,6 +146,25 @@ test('インサイトの応答の読み取り: values[].value / total_value.valu
   assertEq(API().parseInsights(null), { values: {}, links: {} }, 'null');
 });
 
+test('raw に秘密を残さない: 応答の paging（アクセストークン入りの URL）は捨てる。保存される行（投稿・アカウント）にも access_token は入らない', async () => {
+  const api = lib('insights-api.js');
+  const I = () => lib('sns-insights.js');
+  const TOKEN = 'THAAUD0nSECRETTOKENVALUE';
+  const resp = { data: [{ name: 'followers_count', total_value: { value: 0 } }], paging: { next: `https://graph.threads.com/v1.0/1/threads_insights?access_token=${TOKEN}&metric=x`, previous: `https://x/?access_token=${TOKEN}` }, note: `see https://x/?access_token=${TOKEN}&a=1` };
+  const clean = api.scrubResponse(resp);
+  assert(!JSON.stringify(clean).includes(TOKEN) && !('paging' in clean) && clean.data[0].total_value.value === 0, JSON.stringify(clean));
+  assert(JSON.stringify(resp).includes(TOKEN), '元の応答は変えない');
+  // 取得の部品が返す応答
+  const got = await api.fetchWithFallback({ request: async () => resp, metrics: ['followers_count'], sleep: async () => {} });
+  assert(!JSON.stringify(got.responses).includes(TOKEN) && got.values.followers_count === 0, '取得の応答');
+  // 以前の実行で、すでに保存してしまった raw も、次の保存で消える
+  const now = new Date('2026-12-09T00:00:00Z');
+  const acct = I().mergeAccountRow({ platform: 'threads', existing: { raw: { responses: [resp], metrics: {} }, followers_count: 0 }, followers: 0, result: { values: {}, errors: {}, responses: [resp] }, extra: {}, now, window: {} });
+  assert(!JSON.stringify(acct).includes(TOKEN), 'アカウントの行');
+  const post = I().mergeInsightRow({ platform: 'threads', existing: null, result: { values: { views: 0 }, errors: {}, responses: [resp] }, now });
+  assert(!JSON.stringify(post).includes(TOKEN) && post.views === 0, '投稿の行');
+});
+
 test('認証エラーの判定: 401・コード 190 / 102 / 10 / 200台 は認証。非対応の指標（100）・通常のエラーは認証ではない', async () => {
   const { isAuthError } = API();
   for (const [e, expected] of [[new ApiError('x', { status: 401 }), true], [authErr(), true], [new ApiError('x', { code: 102 }), true], [new ApiError('x', { code: 10 }), true], [new ApiError('x', { code: 200 }), true], [new ApiError('x', { code: 299 }), true], [new ApiError('x', { code: 463 }), true],

@@ -11,7 +11,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initAffiliateTracking();
     initMicroCMSContentAutoRefresh();
     initCountdown();
-    initNewsletterForm();
     initAuthForms();
     initReadingDatabasePage();
     initBookMetadataEditor();
@@ -142,43 +141,8 @@ function initCountdown() {
     setInterval(updateCountdown, 60000); // 1分ごとに更新
 }
 
-// =============================================
-// Newsletter Form
-// =============================================
-function initNewsletterForm() {
-    const form = document.getElementById('newsletter-form');
-    if (!form) return;
-
-    form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        
-        const input = form.querySelector('.newsletter-input');
-        const email = input.value.trim();
-
-        if (!email) return;
-
-        // ここで実際のニュースレターサービス（Mailchimp, ConvertKit等）と連携
-        // 今はデモとしてアラートを表示
-        
-        const btn = form.querySelector('.newsletter-btn');
-        const originalText = btn.textContent;
-        btn.textContent = '登録中...';
-        btn.disabled = true;
-
-        // 擬似的な遅延（実際はAPIコールに置き換え）
-        setTimeout(() => {
-            btn.textContent = '✓ 登録完了';
-            btn.style.background = '#4CAF50';
-            input.value = '';
-
-            setTimeout(() => {
-                btn.textContent = originalText;
-                btn.style.background = '';
-                btn.disabled = false;
-            }, 3000);
-        }, 1000);
-    });
-}
+// Newsletter Form は newsletter.js が担当する（/.netlify/functions/subscribe へ送信）。
+// ここにあったデモ用の送信処理は、newsletter.js と二重に動いてボタンが「送信中…」のまま戻らなくなるため削除した。
 
 // =============================================
 // Auth Forms (Supabase)

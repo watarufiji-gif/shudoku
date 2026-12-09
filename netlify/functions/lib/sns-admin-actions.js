@@ -4,6 +4,7 @@
  * 管理画面用の操作（sns-admin.js から action ごとに呼ぶ）。ルールは、すべてサーバー側で確かめる。
  *
  *   update_draft / approve / unapprove / schedule / publish_now / cancel_schedule
+ *   bulk_plan / bulk_approve_schedule（まとめて承認して、Threads を次の空いている日の20:00に予約する）
  *   force_republish / resolve_as_published（「公開済みの可能性あり」を、人が確認して解決する）
  * 画面が表示のために読む action（読み取りだけ。lib/sns-admin-read.js）:
  *   list_drafts / poll_status / list_publications / settings_status / connection_test
@@ -182,6 +183,72 @@ async function cancelScheduled(supabase, postId) {
   return (data || []).length;
 }
 
+
+// ── まとめて承認して予約 ─────────────────────────────────────────────────────
+
+const BULK_MAX = 10;
+const BULK_HOUR_JST = 20;
+const BULK_PLATFORM = 'threads';
+// 枠が埋まっているとみなす公開（取り消したものは、空いているとみなす）
+const OCCUPYING = ['scheduled', 'publishing', 'published', 'failed'];
+
+/** JST の日付（YYYY-MM-DD）。 */
+const jstDateKey = (date) => new Date(date.getTime() + JST_MS).toISOString().slice(0, 10);
+
+/**
+ * Threads の「次の空いている日の 20:00（JST）」を、count 個、順に返す。
+ *   ・土曜（JST）は除く
+ *   ・すでに Threads の予約・公開がある日は除く（取り消したものは数えない）
+ *   ・今より後の 20:00 だけ（今日の 20:00 を過ぎていれば、明日から）
+ * 戻り値: Date[]（昇順）
+ */
+async function nextFreeSlots({ supabase, now, count }) {
+  const { data, error } = await supabase.from('sns_publications').select('status, scheduled_at, published_at').eq('platform', BULK_PLATFORM);
+  if (error) throw new Error(`Threads の予約を読み込めませんでした: ${error.message}`);
+  const taken = new Set();
+  for (const p of data || []) {
+    if (!OCCUPYING.includes(p.status)) continue;
+    const at = p.scheduled_at || p.published_at;
+    if (at) taken.add(jstDateKey(new Date(at)));
+  }
+  const slots = [];
+  const todayStartJst = Math.floor((now.getTime() + JST_MS) / DAY_MS) * DAY_MS;
+  for (let i = 0; slots.length < count && i < 800; i++) {
+    const dayStart = todayStartJst + i * DAY_MS;
+    const slot = new Date(dayStart + BULK_HOUR_JST * 3600000 - JST_MS);
+    if (slot.getTime() <= now.getTime()) continue;
+    if (new Date(dayStart).getUTCDay() === 6) continue; // 土曜（JST）
+    if (taken.has(jstDateKey(slot))) continue;
+    slots.push(slot);
+  }
+  return slots;
+}
+
+function bulkIds(body) {
+  const ids = body.post_ids;
+  if (!Array.isArray(ids) || !ids.length) throw bad('post_ids（まとめて扱う下書き）は必須です。');
+  if (ids.some((id) => typeof id !== 'string' || !id)) throw bad('post_ids が正しくありません。');
+  const unique = [...new Set(ids)];
+  if (unique.length > BULK_MAX) throw bad(`一度に扱えるのは${BULK_MAX}件までです（${unique.length}件）。`);
+  return unique;
+}
+
+/** まとめて承認できる下書きか（gen_status=ready・draft・禁止語などの警告なし・画像のはみ出しなし）。理由があれば返す。 */
+async function bulkIneligible(post, deps) {
+  if (post.status !== 'draft') return `承認できるのは下書き（draft）だけです（いまの状態: ${post.status}）。`;
+  if (post.gen_status !== 'ready') return `画像を作成中、または作成に失敗しています（状態: ${post.gen_status}）。`;
+  if (!Array.isArray(post.image_urls) || post.image_urls.length !== 10) return `画像が10枚そろっていません（${(post.image_urls || []).length}枚）。`;
+  if ((post.render_warnings || []).length) return '画像に収まらなかったスライドがあります。画面で確認してから、1件ずつ承認してください。';
+  const result = validatePlan(contentOf(post), await bookFor(post, deps));
+  if (!result.ok) return `検証に通りません（${result.errors.map((e) => e.message).join(' / ')}）`;
+  return null;
+}
+
+async function assertThreadsConnected(supabase, now) {
+  const conn = adminRead.platformReady(BULK_PLATFORM, await tokens.getTokenRecord(supabase, BULK_PLATFORM, now));
+  if (!conn.ready) throw conflict(conn.message);
+}
+
 // ── 操作 ────────────────────────────────────────────────────────────────────
 
 const actions = {
@@ -300,6 +367,82 @@ const actions = {
       : parseScheduledAt(body.scheduled_at, now);
     const pub = await upsertScheduled({ supabase, now, postId: body.post_id, platform: body.platform, scheduledAt });
     return { status: 200, body: { ok: true, publicationId: pub.id, platform: pub.platform, status: pub.status, scheduled_at: toJstIso(scheduledAt), defaulted: body.scheduled_at == null } };
+  },
+
+  /**
+   * まとめて承認して予約する前の確認用（何も変更しない）。選んだ下書きごとに、承認できるかと、
+   * Threads の予約日時（次の空いている日の 20:00 JST。土曜は除く）を返す。
+   */
+  async bulk_plan({ supabase, now, deps }, body) {
+    const ids = bulkIds(body);
+    await assertThreadsConnected(supabase, now);
+    const items = [];
+    for (const id of ids) {
+      const post = await loadPost(supabase, id);
+      items.push({ post, reason: await bulkIneligible(post, deps) });
+    }
+    const slots = await nextFreeSlots({ supabase, now, count: items.filter((x) => !x.reason).length });
+    let k = 0;
+    const plan = items.map(({ post, reason }) => ({
+      post_id: post.id,
+      book_title: post.book_title || post.source_title || '',
+      hook: post.hook || '',
+      eligible: !reason,
+      reason: reason || null,
+      scheduled_at: reason ? null : toJstIso(slots[k++]),
+    }));
+    return { status: 200, body: { ok: true, platform: BULK_PLATFORM, plan } };
+  },
+
+  /**
+   * 選んだ下書きを、1本ずつ「承認 → Threads を予約」する（Instagram は予約しない）。確認画面で見せた予約日時（expected）と、
+   * いま計算した日時が違えば、何もせず 409（予約の空きが変わったため）。1件が失敗しても、ほかは続ける。
+   * 予約に失敗した下書きは、承認を取り消して下書きに戻す。
+   */
+  async bulk_approve_schedule({ supabase, now, deps }, body) {
+    const ids = bulkIds(body);
+    if (body.confirm !== true) throw bad('まとめて承認して予約するには、confirm: true が必要です。');
+    if (!Array.isArray(body.expected)) throw bad('expected（確認画面で見せた予約日時）は必須です。');
+    await assertThreadsConnected(supabase, now);
+
+    const posts = [];
+    for (const id of ids) posts.push(await loadPost(supabase, id));
+    const reasons = [];
+    for (const post of posts) reasons.push(await bulkIneligible(post, deps));
+    const slots = await nextFreeSlots({ supabase, now, count: reasons.filter((r) => !r).length });
+    let k = 0;
+    const planned = posts.map((post, i) => ({ post, reason: reasons[i], slot: reasons[i] ? null : slots[k++] }));
+
+    // 確認したときと同じ予約になるか
+    const expected = new Map(body.expected.map((e) => [e && e.post_id, e && e.scheduled_at]));
+    for (const { post, slot } of planned) {
+      if (!slot) continue;
+      const was = expected.get(post.id);
+      if (!was || new Date(was).getTime() !== slot.getTime()) {
+        throw conflict('予約の空きが、確認したときから変わりました。もう一度、確認からやり直してください。');
+      }
+    }
+
+    const results = [];
+    for (const { post, reason, slot } of planned) {
+      const base = { post_id: post.id, book_title: post.book_title || post.source_title || '' };
+      if (reason) { results.push({ ...base, ok: false, error: reason }); continue; }
+      try {
+        await actions.approve({ supabase, deps }, { post_id: post.id });
+      } catch (err) {
+        results.push({ ...base, ok: false, error: err.message });
+        continue;
+      }
+      try {
+        await upsertScheduled({ supabase, now, postId: post.id, platform: BULK_PLATFORM, scheduledAt: slot });
+        results.push({ ...base, ok: true, scheduled_at: toJstIso(slot) });
+      } catch (err) {
+        try { await actions.unapprove({ supabase }, { post_id: post.id }); } catch (_) { /* 戻せなくても、結果は返す */ }
+        results.push({ ...base, ok: false, error: `予約できなかったため、承認を取り消しました: ${err.message}` });
+      }
+    }
+    const okCount = results.filter((r) => r.ok).length;
+    return { status: 200, body: { ok: true, platform: BULK_PLATFORM, scheduled: okCount, failed: results.length - okCount, results } };
   },
 
   /** 今すぐ投稿する（確認つき）。起動できなくても、予約は残り、15分以内の定期実行が拾う。 */
@@ -469,6 +612,8 @@ module.exports = {
   ACTIONS: Object.keys(actions),
   READ_ACTIONS: adminRead.READ_ACTIONS,
   defaultScheduledAt,
+  nextFreeSlots,
+  BULK_MAX,
   toJstIso,
   parseScheduledAt,
   validatePermalink,

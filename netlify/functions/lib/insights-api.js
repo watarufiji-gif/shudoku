@@ -74,6 +74,25 @@ async function requestWithRetry(request, list, sleep) {
  * 認証エラーは、その場で投げる（取り直しても無駄なため）。一時的なエラーは、1回だけやり直す。
  * 戻り値: { values, links, errors: { 指標名: 理由 }, responses: [応答の JSON…] }（応答は、そのまま raw に残す）
  */
+/**
+ * 応答を raw に残す前に、秘密を取り除く。API の応答の paging.next / previous には、アクセストークン入りの URL が入っている
+ * （そのまま DB に保存すると、トークンが漏れる）。paging は丸ごと捨て、文字列に access_token=… があれば伏せる。
+ * 元の応答は変えず、複製を返す。
+ */
+function scrubResponse(value) {
+  if (Array.isArray(value)) return value.map(scrubResponse);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (k === 'paging' || k === 'access_token') continue;
+      out[k] = scrubResponse(v);
+    }
+    return out;
+  }
+  if (typeof value === 'string') return value.replace(/(access_token=)[^&\s"]+/g, '$1***');
+  return value;
+}
+
 async function fetchWithFallback({ request: rawRequest, metrics, sleep = defaultSleep }) {
   const request = (list) => requestWithRetry(rawRequest, list, sleep);
   const values = {};
@@ -81,7 +100,7 @@ async function fetchWithFallback({ request: rawRequest, metrics, sleep = default
   const errors = {};
   const responses = [];
   const absorb = (json) => {
-    responses.push(json);
+    responses.push(scrubResponse(json));
     const p = parseInsights(json);
     Object.assign(values, p.values);
     Object.assign(links, p.links);
@@ -104,4 +123,4 @@ async function fetchWithFallback({ request: rawRequest, metrics, sleep = default
   return { values, links, errors, responses };
 }
 
-module.exports = { AUTH_ERROR_CODES, RETRY_DELAY_MS, isTransient, isAuthError, scrubMessage, parseInsights, fetchWithFallback };
+module.exports = { AUTH_ERROR_CODES, RETRY_DELAY_MS, isTransient, isAuthError, scrubMessage, parseInsights, scrubResponse, fetchWithFallback };

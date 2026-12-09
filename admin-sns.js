@@ -334,12 +334,19 @@
     count.hidden = !open;
     count.textContent = open;
 
+    const bulkN = posts.filter(bulkEligible).length;
     let html = '<div class="toolbar"><label class="toggle"><input type="checkbox" data-act="toggle-test"' + (state.showTest ? ' checked' : '') + '> テスト表示（検証用の行）</label>' +
-      '<button class="btn secondary sm" data-act="reload">更新</button></div>';
+      '<button class="btn secondary sm" data-act="reload">更新</button></div>' +
+      (bulkN ? '<div class="bulkbar"><button class="btn primary big block" data-act="bulk-open">まとめて承認して予約（' + bulkN + '件）</button></div>' : '');
     if (!posts.length) html += '<div class="empty">下書きはまだありません。<br>毎週土曜 10:05 に自動で下書きができます。</div>';
     html += posts.map(cardHtml).join('');
     el.innerHTML = html;
     posts.forEach((p) => updateCard(p.id));
+  }
+
+  // まとめて承認できる下書き：下書き・画像が完成・禁止語などの警告なし・画像のはみ出しなし（サーバー側でも、同じ条件を確かめる）
+  function bulkEligible(post) {
+    return post.status === 'draft' && post.gen_status === 'ready' && !(post.warnings || []).length && !(post.render_warnings || []).length;
   }
 
   function thumbsHtml(post) {
@@ -547,6 +554,7 @@
       else if (act === 'publish-now') openPublishNow(post, b.dataset.platform);
       else if (act === 'cancel') await doAction(b, 'cancel_schedule', { publication_id: b.dataset.pub }, '予約を取り消しました。');
       else if (act === 'resolve') openResolve(findPubAlert(b.dataset.pub));
+      else if (act === 'bulk-open') openBulkSelect();
       else if (act === 'csv') downloadCsv();
       else if (act === 'period') { state.period = b.dataset.p; savePrefs({ period: state.period }); await loadTable(); }
       else if (act === 'conn') await doConnTest(b.dataset.platform);
@@ -630,6 +638,65 @@
           await loadDrafts();
         });
       } catch (err) { $('#m-err', m).textContent = errText(err); }
+    };
+  }
+
+  // ── まとめて承認して予約（選ぶ → 確認 → 実行）。Threads を、次の空いている日の 20:00（日本時間）に1本ずつ。土曜は除く ──
+  const BULK_MAX = 10;
+  function openBulkSelect(checked) {
+    const list = state.posts.filter((p) => (state.showTest || !p.is_test) && bulkEligible(p)).slice(0, BULK_MAX);
+    if (!list.length) return toast('まとめて承認できる下書きがありません。', true);
+    const on = checked || list.map((p) => p.id);
+    const m = openModal('<h2>まとめて承認して予約</h2>' +
+      '<p class="sub">承認できる下書き（画像が完成・禁止語の警告なし・画像のはみ出しなし）です。選んだものを承認し、Threads を予約します。</p>' +
+      '<div class="bulklist">' + list.map((p) => '<label class="bulkrow"><input type="checkbox" data-bulk="' + esc(p.id) + '"' + (on.indexOf(p.id) !== -1 ? ' checked' : '') + '>' +
+        '<span><b>『' + esc(p.book_title || p.source_title || '題名なし') + '』</b> ' + esc(p.issue_label || '') + (p.is_test ? ' <span class="badge test">テスト</span>' : '') + '<br><span class="sub">' + esc(p.hook || '') + '</span></span></label>').join('') + '</div>' +
+      '<div class="err" id="m-err"></div>' +
+      '<div class="btns"><button class="btn secondary big" id="m-cancel">やめる</button><button class="btn primary big" id="m-next">確認へ</button></div>');
+    const sel = () => $$('input[data-bulk]:checked', m).map((i) => i.dataset.bulk);
+    const sync = () => { const n = sel().length; const b = $('#m-next', m); b.disabled = !n; b.textContent = n ? '確認へ（' + n + '件）' : '1件以上選んでください'; };
+    $$('input[data-bulk]', m).forEach((i) => i.addEventListener('change', sync));
+    sync();
+    $('#m-cancel', m).onclick = closeModal;
+    $('#m-next', m).onclick = async (ev) => {
+      const ids = sel();
+      try {
+        await withBusy(ev.target, async () => {
+          const r = await api('bulk_plan', { post_ids: ids });
+          openBulkConfirm(ids, r.plan);
+        });
+      } catch (err) { if (err.status === 401) return onUnauthorized(err); $('#m-err', m).textContent = errText(err); }
+    };
+  }
+
+  function openBulkConfirm(ids, plan) {
+    const ok = plan.filter((x) => x.eligible);
+    const ng = plan.filter((x) => !x.eligible);
+    const m = openModal('<h2>この内容で、承認して予約しますか？</h2>' +
+      '<p><b>' + ok.length + '件を承認し、Threads を予約します。</b>（Instagram は予約しません。予約は、あとで1件ずつ取り消せます）</p>' +
+      '<div class="bulklist">' + ok.map((x) => '<div class="bulkrow confirm"><span><b>『' + esc(x.book_title) + '』</b><br><span class="when">' + esc(fmtDateTime(x.scheduled_at)) + '（日本時間）</span></span></div>').join('') + '</div>' +
+      (ng.length ? '<div class="box warn"><b>次の下書きは、まとめては扱えません</b><ul>' + ng.map((x) => '<li>『' + esc(x.book_title) + '』：' + esc(x.reason) + '</li>').join('') + '</ul></div>' : '') +
+      '<p class="sub">ルール：次の空いている日の 20:00（日本時間）に1本ずつ。土曜は除く。すでに Threads の予約がある日は飛ばします。</p>' +
+      '<div class="err" id="m-err"></div>' +
+      '<div class="btns"><button class="btn secondary big" id="m-back">戻る</button><button class="btn primary big" id="m-ok"' + (ok.length ? '' : ' disabled') + '>承認して予約する（' + ok.length + '件）</button></div>');
+    $('#m-back', m).onclick = () => openBulkSelect(ids);
+    $('#m-ok', m).onclick = async (ev) => {
+      try {
+        await withBusy(ev.target, async () => {
+          const r = await api('bulk_approve_schedule', { post_ids: ok.map((x) => x.post_id), confirm: true, expected: ok.map((x) => ({ post_id: x.post_id, scheduled_at: x.scheduled_at })) });
+          const bad = r.results.filter((x) => !x.ok);
+          if (bad.length) {
+            openModal('<h2>' + r.scheduled + '件を予約しました（' + bad.length + '件は失敗）</h2>' +
+              '<div class="box warn"><ul>' + bad.map((x) => '<li>『' + esc(x.book_title) + '』：' + esc(x.error) + '</li>').join('') + '</ul></div>' +
+              '<div class="btns"><button class="btn primary big" id="m-cancel">閉じる</button></div>');
+            $('#m-cancel').onclick = closeModal;
+          } else {
+            closeModal();
+            toast(r.scheduled + '件を承認して、Threads を予約しました。');
+          }
+          await loadDrafts();
+        });
+      } catch (err) { if (err.status === 401) return onUnauthorized(err); $('#m-err', m).textContent = errText(err); }
     };
   }
 

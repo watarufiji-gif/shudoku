@@ -191,6 +191,12 @@
     #modal .phrase { background: var(--bg); border: 1px dashed var(--accent); border-radius: 8px; padding: 8px 10px; font-weight: 700; font-size: 0.88rem; margin-bottom: 6px; word-break: break-all; }
     #modal .opt { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; }
     #modal .opt h3 { font-size: 0.92rem; margin-bottom: 4px; }
+    .bulkbar { padding: 0 0 10px; }
+    #modal .bulklist { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    #modal .bulkrow { display: flex; align-items: flex-start; gap: 12px; min-height: 52px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer; overflow-wrap: anywhere; }
+    #modal .bulkrow input { width: 24px; height: 24px; flex: none; margin-top: 2px; accent-color: var(--accent); }
+    #modal .bulkrow.confirm { cursor: default; }
+    #modal .bulkrow .when { color: var(--accent); font-weight: 700; font-size: 0.95rem; }
     #modal .okmark { font-size: 0.78rem; min-height: 1.2em; margin-bottom: 8px; color: var(--muted); }
     #modal .okmark.ok { color: var(--success); font-weight: 700; }
     #modal .err { color: var(--danger); font-size: 0.85rem; margin-top: 8px; }

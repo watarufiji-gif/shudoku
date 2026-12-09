@@ -29,7 +29,7 @@ const threads = require('./threads');
 const tokens = require('./tokens');
 const notify = require('./notify');
 const appSettings = require('./app-settings');
-const { isAuthError, scrubMessage } = require('./insights-api');
+const { isAuthError, scrubMessage, scrubResponse } = require('./insights-api');
 const { isDryRunId } = require('./dry-run');
 
 const PLATFORMS = ['instagram', 'threads'];
@@ -107,7 +107,7 @@ function mergeInsightRow({ platform, existing, result, now }) {
   for (const [metric, reason] of Object.entries(result.errors || {})) if (!(metric in metrics)) errors[metric] = reason;
   const row = {};
   for (const c of COLUMNS) row[c] = c in incoming ? incoming[c] : existing && existing[c] != null ? existing[c] : null;
-  row.raw = { platform, requested: cfg.mediaMetrics, metrics, errors, responses: result.responses || [], fetched_at: now.toISOString() };
+  row.raw = { platform, requested: cfg.mediaMetrics, metrics, errors, responses: scrubResponse(result.responses || []), fetched_at: now.toISOString() };
   return row;
 }
 
@@ -120,12 +120,12 @@ function mergeAccountRow({ platform, existing, followers, result, extra, now, wi
   return {
     followers_count: typeof followers === 'number' ? followers : existing && existing.followers_count != null ? existing.followers_count : null,
     raw: {
-      ...prevRaw,
+      ...scrubResponse(prevRaw),
       platform,
       window,
       metrics,
       errors,
-      responses: result.responses || [],
+      responses: scrubResponse(result.responses || []),
       followers_as_of: typeof followers === 'number' ? now.toISOString() : prevRaw.followers_as_of || null,
       ...extra,
       fetched_at: now.toISOString(),

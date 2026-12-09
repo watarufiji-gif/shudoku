@@ -1005,6 +1005,29 @@ test('sns-publish-due: 最初に needs_render を拾い、拾うのに失敗し�
 });
 
 
+// ── 登録フォーム・migration の記録 ──────────────────────────────────────────
+test('登録フォーム: トップの script.js に、デモ用の送信処理（擬似的な「登録完了」）が残っていない。送信は newsletter.js だけが行う', async () => {
+  const script = fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8');
+  assert(!/initNewsletterForm/.test(script) && !script.includes('✓ 登録完了') && !/getElementById\('newsletter-form'\)/.test(script), 'script.js が newsletter-form に触っています（newsletter.js と二重に動き、ボタンが「送信中…」のまま戻らなくなる）');
+  const nl = fs.readFileSync(path.join(ROOT, 'newsletter.js'), 'utf8');
+  assert(nl.includes('/.netlify/functions/subscribe') && /newsletter-form/.test(nl), 'newsletter.js が subscribe に送る');
+  const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert(/<form[^>]*id="newsletter-form"/.test(index) && index.includes('newsletter.js'), 'トップの登録フォーム');
+  const gen = fs.readFileSync(path.join(ROOT, 'scripts', 'generate-pages.js'), 'utf8');
+  assert(/id="newsletter-form"/.test(gen) && gen.includes('/newsletter.js'), '記事ページの登録フォーム');
+});
+
+test('migration（記録用）: gen_status に needs_render を足した変更が supabase/migrations/ にある。許される値は4つ', async () => {
+  const dir = path.join(ROOT, 'supabase', 'migrations');
+  const f = fs.readdirSync(dir).find((x) => /needs_render/.test(x));
+  assert(f, 'needs_render の migration が見つかりません');
+  const sql = fs.readFileSync(path.join(dir, f), 'utf8');
+  assert(/drop constraint sns_posts_gen_status_check/i.test(sql) && /add constraint sns_posts_gen_status_check/i.test(sql), '制約の付け替え');
+  assert(/check \(gen_status in \('generating','ready','failed','needs_render'\)\)/i.test(sql), '値の一覧');
+  assert(/実行しない/.test(sql), '「実行しない」の記録用であること');
+});
+
+
 (async () => {
   let failed = 0;
   console.log('■ オフライン検証');

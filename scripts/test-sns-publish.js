@@ -811,6 +811,92 @@ test('公開の本体（runPublishJob）: force を publishOne に渡す', async
   assert(r.ok && sb._db.sns_publications[0].status === 'published', 'force なら取れるはず');
 });
 
+// ═══ まとめて承認して予約（Threads を、次の空いている日の 20:00 JST。土曜は除く）═══════════════
+const slotsOf = (arr) => arr.map((d) => A().toJstIso(d));
+function seedMany(ids, over = {}) {
+  const sb = seed({ post: { id: ids[0], ...(over[ids[0]] || {}) } });
+  for (const id of ids.slice(1)) sb._db.sns_posts.push(validPost({ id, book_title: `本${id}`, ...(over[id] || {}) }));
+  return sb;
+}
+const thPub = (at, status = 'scheduled') => ({ platform: 'threads', status, scheduled_at: iso(at) });
+
+test('nextFreeSlots: 20:00 JST・土曜は除く・今日の20:00を過ぎていれば明日から・予約済みの日（取り消し以外）は飛ばす', async () => {
+  resetEnv({ THREADS_USER_ID: 'TH1' });
+  const { nextFreeSlots } = A();
+  // 土曜 09:30 JST → 今日（土）は除き、日・月・火…。土曜（28日）も飛ばす
+  let sb = seed();
+  assertEq(slotsOf(await nextFreeSlots({ supabase: sb, now: NOW, count: 7 })), ['2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-29'].map((d) => `${d}T20:00:00+09:00`), '土曜を除く');
+  // 金曜 19:00 → 今日の 20:00。次は、土曜を飛ばして日曜
+  assertEq(slotsOf(await nextFreeSlots({ supabase: sb, now: new Date('2026-11-20T19:00:00+09:00'), count: 2 })), ['2026-11-20T20:00:00+09:00', '2026-11-22T20:00:00+09:00'], '今日の20時前');
+  // 金曜 20:00 ちょうど以降 → 今日は過ぎている
+  assertEq(slotsOf(await nextFreeSlots({ supabase: sb, now: new Date('2026-11-20T20:00:00+09:00'), count: 1 })), ['2026-11-22T20:00:00+09:00'], '20時以降');
+  // 予約済み・公開中・公開済み・失敗は埋まっている。取り消しは空き。Instagram の予約は関係ない
+  sb = seed({ pubs: [thPub('2026-11-22T20:00:00+09:00'), thPub('2026-11-23T20:00:00+09:00', 'published'), thPub('2026-11-24T20:00:00+09:00', 'canceled'), { platform: 'instagram', status: 'scheduled', scheduled_at: iso('2026-11-25T12:00:00+09:00') }, thPub('2026-11-26T20:00:00+09:00', 'failed')] });
+  assertEq(slotsOf(await nextFreeSlots({ supabase: sb, now: NOW, count: 3 })), ['2026-11-24', '2026-11-25', '2026-11-27'].map((d) => `${d}T20:00:00+09:00`), '埋まっている日を飛ばす');
+});
+
+test('bulk_plan: 何も変更せず、承認できるものにだけ予約日時を割り当てる。作成中・画像のはみ出し・禁止語は対象外（理由つき）', async () => {
+  resetEnv({ THREADS_USER_ID: 'TH1' });
+  const { deps } = adminDeps();
+  const sb = seedMany(['a', 'b', 'c', 'd', 'e'], {
+    b: { gen_status: 'needs_render', image_urls: [] },
+    c: { render_warnings: [{ slide: 3 }] },
+    d: { caption: `${validPost().caption}絶対に読んでください。` },
+  });
+  const before = JSON.stringify(sb._db);
+  const r = await run(sb, 'bulk_plan', { post_ids: ['a', 'b', 'c', 'd', 'e'] }, { deps });
+  assert(JSON.stringify(sb._db) === before, 'DB を変えてはいけません');
+  const byId = Object.fromEntries(r.body.plan.map((x) => [x.post_id, x]));
+  assert(byId.a.eligible && byId.a.scheduled_at === '2026-11-22T20:00:00+09:00' && byId.e.eligible && byId.e.scheduled_at === '2026-11-23T20:00:00+09:00', JSON.stringify(r.body.plan));
+  assert(!byId.b.eligible && byId.b.reason.includes('作成中') && !byId.c.eligible && byId.c.reason.includes('はみ出') || byId.c.reason.includes('収まらなかった'), 'b・c');
+  assert(!byId.d.eligible && byId.d.reason.includes('検証') && byId.d.scheduled_at === null, 'd');
+  await assertHttp(() => run(sb, 'bulk_plan', { post_ids: [] }, { deps }), 400);
+  await assertHttp(() => run(sb, 'bulk_plan', { post_ids: Array.from({ length: 11 }, (_, i) => `p${i}`) }, { deps }), 400, '10件まで');
+});
+
+test('bulk_approve_schedule: 承認して Threads だけを、1本ずつ別の日の 20:00 に予約する（Instagram は予約しない・公開は起動しない）', async () => {
+  resetEnv({ THREADS_USER_ID: 'TH1' });
+  const { deps, calls } = adminDeps();
+  const sb = seedMany(['a', 'b', 'c'], { b: { render_warnings: [{ slide: 2 }] } });
+  const plan = (await run(sb, 'bulk_plan', { post_ids: ['a', 'b', 'c'] }, { deps })).body.plan.filter((x) => x.eligible);
+  const expected = plan.map((x) => ({ post_id: x.post_id, scheduled_at: x.scheduled_at }));
+  await assertHttp(() => run(sb, 'bulk_approve_schedule', { post_ids: ['a', 'c'], expected }, { deps }), 400, 'confirm');
+  const r = await run(sb, 'bulk_approve_schedule', { post_ids: ['a', 'c'], confirm: true, expected }, { deps });
+  assert(r.body.scheduled === 2 && r.body.failed === 0, JSON.stringify(r.body));
+  const get = (id) => sb._db.sns_posts.find((p) => p.id === id);
+  assert(get('a').status === 'approved' && get('c').status === 'approved' && get('b').status === 'draft', '承認');
+  const pubs = sb._db.sns_publications.map((p) => [p.post_id, p.platform, p.status, A().toJstIso(new Date(p.scheduled_at))]);
+  assertEq(pubs, [['a', 'threads', 'scheduled', '2026-11-22T20:00:00+09:00'], ['c', 'threads', 'scheduled', '2026-11-23T20:00:00+09:00']], '予約');
+  assertEq(calls.internal, [], 'publish は起動しない（公開は、予約の時刻に定期実行が行う）');
+  // もう一度（承認済みになったので対象外）→ 失敗として返る・二重の予約は作らない
+  const again = await run(sb, 'bulk_approve_schedule', { post_ids: ['a'], confirm: true, expected: [] }, { deps });
+  assert(again.body.scheduled === 0 && again.body.failed === 1 && sb._db.sns_publications.length === 2, JSON.stringify(again.body));
+});
+
+test('bulk_approve_schedule: 確認したときと予約日時が変わっていたら、何もせず409。予約に失敗した下書きは承認を取り消す。1件の失敗で、ほかは止めない', async () => {
+  resetEnv({ THREADS_USER_ID: 'TH1' });
+  const { deps } = adminDeps();
+  let sb = seedMany(['a', 'b']);
+  const expected = (await run(sb, 'bulk_plan', { post_ids: ['a', 'b'] }, { deps })).body.plan.map((x) => ({ post_id: x.post_id, scheduled_at: x.scheduled_at }));
+  // 確認のあとに、別の予約が入って、日がずれた
+  sb._db.sns_publications.push({ id: 'x', post_id: 'other', platform: 'threads', status: 'scheduled', attempts: 0, scheduled_at: iso('2026-11-22T20:00:00+09:00') });
+  await assertHttp(() => run(sb, 'bulk_approve_schedule', { post_ids: ['a', 'b'], confirm: true, expected }, { deps }), 409, '変わりました');
+  assert(sb._db.sns_posts.every((p) => p.status === 'draft') && sb._db.sns_publications.length === 1, '何も変えていない');
+  // 予約の保存が失敗した下書きは、承認を取り消す。ほかの下書きは続ける
+  sb = seedMany(['a', 'b']);
+  const exp2 = (await run(sb, 'bulk_plan', { post_ids: ['a', 'b'] }, { deps })).body.plan.map((x) => ({ post_id: x.post_id, scheduled_at: x.scheduled_at }));
+  const realFrom = sb.from.bind(sb);
+  sb.from = (t) => {
+    const q = realFrom(t);
+    if (t !== 'sns_publications') return q;
+    return new Proxy(q, { get(target, prop) { if (prop === 'insert') return (row) => (row.post_id === 'a' ? { select: () => ({ maybeSingle: async () => ({ data: null, error: { message: 'DB down' } }) }) } : target.insert(row)); return target[prop]; } });
+  };
+  const r = await run(sb, 'bulk_approve_schedule', { post_ids: ['a', 'b'], confirm: true, expected: exp2 }, { deps });
+  const get = (id) => sb._db.sns_posts.find((p) => p.id === id);
+  assert(r.body.scheduled === 1 && r.body.failed === 1 && get('a').status === 'draft' && get('b').status === 'approved', JSON.stringify(r.body.results));
+  assert(r.body.results[0].ok === false && r.body.results[0].error.includes('承認を取り消しました'), r.body.results[0].error);
+});
+
 test('画像待ち（needs_render）の下書き: 承認できない・直せない（画像を作成中として扱う）。ready になれば承認できる', async () => {
   resetEnv({});
   const { deps } = adminDeps();

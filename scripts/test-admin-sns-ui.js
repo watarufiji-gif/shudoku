@@ -203,6 +203,46 @@ const check = (name, cond, detail) => results.push({ name, ok: Boolean(cond), de
     await page.waitForFunction(() => document.querySelectorAll(".draft").length === 5);
     check('「テスト表示」をオンにすると、テスト用の行が出る（点線の枠）', (await page.locator('.draft.is-test').count()) === 1);
 
+    // ── まとめて承認して予約（スマホ幅375px）──
+    sb._db.sns_posts.push(
+      post({ id: 'bulk-1', book_title: 'まとめ本1', hook: 'まとめの見出し1', created_at: new Date(Date.now() - 20000).toISOString() }),
+      post({ id: 'bulk-2', book_title: 'まとめ本2', hook: 'まとめの見出し2', created_at: new Date(Date.now() - 21000).toISOString() }),
+      post({ id: 'bulk-warn', book_title: 'はみ出しの本', render_warnings: [{ slide: 4 }], created_at: new Date(Date.now() - 22000).toISOString() }),
+    );
+    await page.click('[data-tab="drafts"]');
+    await page.click('[data-act="reload"]');
+    await page.waitForSelector('[data-act="bulk-open"]');
+    const bulkBtn = page.locator('[data-act="bulk-open"]');
+    const bulkBox = await bulkBtn.boundingBox();
+    check('「まとめて承認して予約」ボタンが出る（件数つき・44px以上・画面幅に収まる）。はみ出しのある下書きは数えない', /（\d+件）/.test(await bulkBtn.innerText()) && bulkBox.height >= 44 && bulkBox.x >= 0 && bulkBox.x + bulkBox.width <= 375, `${await bulkBtn.innerText()} ${JSON.stringify(bulkBox)}`);
+    await bulkBtn.click();
+    await page.waitForSelector('#modal .bulkrow');
+    const nAll = await page.locator('#modal input[data-bulk]').count();
+    check('選択画面: 承認できる下書き（bulk-1・bulk-2 を含む）だけが一覧に出て、最初は全部チェック済み。はみ出しの本は出ない', nAll >= 2 && (await page.locator('#modal input[data-bulk]:checked').count()) === nAll && (await page.locator('#modal input[data-bulk="bulk-1"]').count()) === 1 && !(await page.locator('#modal').innerText()).includes('はみ出しの本'));
+    for (const id of await page.locator('#modal input[data-bulk]').evaluateAll((els) => els.map((e) => e.dataset.bulk).filter((i) => !/^bulk-[12]$/.test(i)))) await page.locator('#modal input[data-bulk="' + id + '"]').uncheck();
+    const nextLabel = await page.locator('#m-next').innerText();
+    check('チェックを外すと、件数が変わる（確認へ（2件））', nextLabel === '確認へ（2件）', nextLabel);
+    const modalFit = await page.evaluate(() => { const s = document.querySelector('#modal .sheet').getBoundingClientRect(); return { l: s.left, r: s.right, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, small: [...document.querySelectorAll('#modal button')].filter((e) => e.getBoundingClientRect().height < 43).length, rows: [...document.querySelectorAll('#modal .bulkrow')].every((r) => r.getBoundingClientRect().height >= 44) }; });
+    check('選択画面（375px）: 横はみ出しなし・ボタン／行は44px以上', modalFit.l >= 0 && modalFit.r <= 375 && modalFit.sw === modalFit.cw && modalFit.small === 0 && modalFit.rows, JSON.stringify(modalFit));
+    await page.click('#m-next');
+    await page.waitForSelector('#m-ok');
+    const confirmText = await page.locator('#modal').innerText();
+    const whens = await page.locator('#modal .when').allInnerTexts();
+    check('確認画面: 件数・予約日時（20:00 JST）が出る。Instagram は予約しないと書いてある。まだ何も変わっていない', confirmText.includes('2件を承認し、Threads を予約します') && whens.length === 2 && whens.every((w) => w.includes('20:00') && w.includes('日本時間')) && confirmText.includes('Instagram は予約しません') && sb._db.sns_posts.filter((p) => p.id.startsWith('bulk-')).every((p) => p.status === 'draft'), JSON.stringify(whens));
+    check('確認画面（375px）: 横はみ出しなし', await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth && document.querySelector('#modal .sheet').getBoundingClientRect().right <= 375));
+    await page.click('#m-back');
+    await page.waitForSelector('#modal input[data-bulk]');
+    check('「戻る」で選択画面に戻り、選んだ内容が残っている', (await page.locator('#modal input[data-bulk]:checked').count()) === 2);
+    await page.click('#m-next');
+    await page.waitForSelector('#m-ok');
+    await page.click('#m-ok');
+    await page.waitForFunction(() => document.getElementById('modal').hidden);
+    const bulkRows = sb._db.sns_posts.filter((p) => p.id.startsWith('bulk-'));
+    const ths = sb._db.sns_publications.filter((p) => p.post_id.startsWith('bulk-'));
+    const jst = (iso) => new Date(new Date(iso).getTime() + 9 * 3600000);
+    check('実行すると、2件が承認され、Threads だけが別々の日の 20:00 JST（土曜以外）で予約される', bulkRows.filter((p) => p.status === 'approved').length === 2 && ths.length === 2 && ths.every((p) => p.platform === 'threads' && p.status === 'scheduled' && jst(p.scheduled_at).getUTCHours() === 20 && jst(p.scheduled_at).getUTCMinutes() === 0 && jst(p.scheduled_at).getUTCDay() !== 6) && new Set(ths.map((p) => jst(p.scheduled_at).toISOString().slice(0, 10))).size === 2, JSON.stringify(ths.map((p) => p.scheduled_at)));
+    check('実行後: 公開は起動していない（publish の呼び出しなし）', !internalCalls.some((c) => c.name === 'publish' && String(c.payload.post_id || '').startsWith('bulk-')), JSON.stringify(internalCalls.slice(-2)));
+
     // ── 投稿管理表 ──
     await page.click('[data-tab="table"]');
     await page.waitForSelector('.sum');
