@@ -1,4 +1,7 @@
 (function () {
+  // 文言は i18n-ui.js（#i18n-data）から。読めなければ日本語の既定値
+  function I(key, fallback) { return window.shudokuI18n ? window.shudokuI18n.t(key, fallback) : fallback; }
+  function isJa() { return !window.shudokuI18n || window.shudokuI18n.isJa; }
   var ALLOWED_SOURCES = ['web', 'sns', 'referral', 'company', 'search'];
   var SOURCE_STORAGE_KEY = 'shudoku_source';
   var SOURCE_DETAIL_STORAGE_KEY = 'shudoku_source_detail';
@@ -108,7 +111,7 @@
   if (emailInput) {
     emailInput.addEventListener('invalid', function () {
       if (emailInput.validity.valueMissing) {
-        emailInput.setCustomValidity('素敵なメールアドレスを打ち込んじゃってください！');
+        emailInput.setCustomValidity(I('newsletter.invalidEmail', '素敵なメールアドレスを打ち込んじゃってください！'));
       } else {
         emailInput.setCustomValidity('');
       }
@@ -154,7 +157,7 @@
     const email = emailInput.value.trim();
 
     submitBtn.disabled = true;
-    submitBtn.textContent = '送信中…';
+    submitBtn.textContent = I('newsletter.sending', '送信中…');
     statusEl.textContent = '';
     statusEl.className = 'newsletter-status';
 
@@ -176,19 +179,21 @@
       })
       .then(function (result) {
         if (result.ok) {
-          setStatus('一通目、さっき旅立ちました。<br>もし迷惑メールに紛れていたら、拾ってあげてください。', false);
+          setStatus(I('newsletter.success', '一通目、さっき旅立ちました。<br>もし迷惑メールに紛れていたら、拾ってあげてください。'), false);
           form.reset();
         } else {
-          var msg = result.data && result.data.error ? result.data.error : '登録に失敗しました。もう一度お試しください。';
+          // サーバーのエラー文は日本語のため、日本語ページだけそのまま出す（他言語は各言語の文言）
+          var fallbackMsg = I('newsletter.error', '登録に失敗しました。もう一度お試しください。');
+          var msg = (isJa() && result.data && result.data.error) ? result.data.error : fallbackMsg;
           setStatus(msg, true);
         }
       })
       .catch(function () {
-        setStatus('通信エラーが発生しました。もう一度お試しください。', true);
+        setStatus(I('newsletter.network', '通信エラーが発生しました。もう一度お試しください。'), true);
       })
       .finally(function () {
         submitBtn.disabled = false;
-        submitBtn.textContent = '購読する';
+        submitBtn.textContent = I('newsletter.button', '購読する');
       });
   });
 })();

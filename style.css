@@ -2086,3 +2086,200 @@ body {
         opacity: 0 !important;
     }
 }
+
+/* =============================================
+   多言語化（i18n）
+   ============================================= */
+
+/* ── 言語別のシステムフォント（Webフォントは追加しない） ── */
+html:lang(zh-Hant) {
+    --font-serif: 'PingFang TC', 'Microsoft JhengHei', 'Noto Serif TC', serif;
+    --font-sans: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+html:lang(zh-Hans) {
+    --font-serif: 'PingFang SC', 'Microsoft YaHei', 'Noto Serif SC', serif;
+    --font-sans: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+html:lang(ko) {
+    --font-serif: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Serif KR', serif;
+    --font-sans: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+html:lang(zh-Hant) body,
+html:lang(zh-Hans) body,
+html:lang(ko) body {
+    font-family: var(--font-sans);
+}
+/* 韓国語は単語（어절）の途中で折り返さない */
+html:lang(ko) body {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+/* プライバシーポリシーの日本語原文は、日本語のフォントで出す */
+.policy-content[lang="ja"] {
+    font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+}
+.policy-notice {
+    margin: 0 0 24px;
+    padding: 12px 16px;
+    background: var(--color-bg-warm, #f7f4ee);
+    border-left: 3px solid var(--color-gold, #a99465);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.9rem;
+    line-height: 1.8;
+    text-align: left;
+}
+
+/* 翻訳がまだ無い言語のトップ */
+.coming-soon {
+    max-width: 520px;
+    margin: 24px auto 40px;
+    padding: 0 8px;
+    text-align: center;
+    color: var(--color-text-secondary);
+    line-height: 1.9;
+}
+
+/* ── 言語切替メニュー ── */
+.lang-switch {
+    position: relative;
+    flex-shrink: 0;
+}
+.lang-switch__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 8px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.lang-switch__btn:hover,
+.lang-switch__btn[aria-expanded="true"] {
+    color: var(--color-text);
+    border-color: var(--color-border);
+}
+.lang-switch__btn:focus-visible {
+    outline: 2px solid var(--color-accent, #8b7355);
+    outline-offset: 2px;
+}
+.lang-switch__icon {
+    flex-shrink: 0;
+}
+.lang-switch__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 130;
+    min-width: 150px;
+    margin: 0;
+    padding: 6px 0;
+    list-style: none;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(44, 40, 36, 0.14);
+}
+.lang-switch__menu[hidden] {
+    display: none;
+}
+.lang-switch__menu a {
+    display: block;
+    padding: 12px 18px;
+    font-size: 0.9rem !important;
+    color: var(--color-text) !important;
+    white-space: nowrap;
+}
+.lang-switch__menu a:hover {
+    background: var(--color-bg-warm, #f7f4ee);
+}
+.lang-switch__menu a[aria-current="true"] {
+    font-weight: 600;
+    background: var(--color-bg-warm, #f7f4ee);
+}
+
+@media (max-width: 640px) {
+    .lang-switch__btn {
+        min-height: 44px;
+        padding: 4px 6px;
+        gap: 4px;
+        font-size: 0.75rem;
+    }
+    .lang-switch__icon {
+        width: 16px;
+        height: 16px;
+    }
+}
+/* 320px 幅では名前を省いてアイコンだけにする（名前は aria-label で読み上げる） */
+@media (max-width: 359px) {
+    .lang-switch__name {
+        display: none;
+    }
+}
+
+/* ── 初回訪問の案内バナー（日本語ページのみ） ── */
+.lang-banner {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 200;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 16px;
+    padding: 12px 48px 12px 16px;
+    background: var(--color-text);
+    color: var(--color-white);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
+}
+.lang-banner__go {
+    color: var(--color-white);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.lang-banner__close {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    background: none;
+    border: none;
+    color: var(--color-white);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+/* ── 書評リーダー：日本語以外は横書き（日本語だけ縦書き） ── */
+html:not(:lang(ja)) .book-front-title,
+html:not(:lang(ja)) .book-page-text {
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+}
+html:not(:lang(ja)) .book-page-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.9;
+    letter-spacing: 0.02em;
+}
+html:not(:lang(ja)) .book-front-title {
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    text-align: center;
+}
+/* 横書きは「戻る」を左、「次へ」を右に置く（HTML は 次へ → 目次 → 前へ の順） */
+html:not(:lang(ja)) .book-nav-bar {
+    flex-direction: row-reverse;
+}

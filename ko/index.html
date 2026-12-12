@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://cdn.jsdelivr.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://*.microcms.io https://api.openbd.jp https://www.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com; form-action 'self'; upgrade-insecure-requests">
+    <title>슈도쿠 週読 | 일주일에 한 권, 나를 마주하는 시간</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <meta name="description" content="바쁜 날들 속에서, 일주일에 딱 한 권. 엄선한 책 한 권이 마음에 여백을 만들어 줍니다.">
+    <meta name="keywords" content="독서, 책, 책 추천, 주간, 서평, 뉴스레터">
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="https://syudoku.com/ko/">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:url" content="https://syudoku.com/ko/">
+    <meta property="og:title" content="슈도쿠 週読 | 일주일에 한 권, 나를 마주하는 시간">
+    <meta property="og:description" content="바쁜 날들 속에서, 일주일에 딱 한 권. 엄선한 책 한 권이 마음에 여백을 만들어 줍니다.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://books.google.com/books/content?id=RFyNBQAAQBAJ&printsec=frontcover&img=1&zoom=0&source=gbs_api">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/book-tilt.js" defer></script>
+</head>
+
+<body>
+    
+    <nav class="nav">
+        <div class="nav-container">
+            <a href="/ko/" class="nav-logo" aria-label="슈도쿠 週読 홈">
+                <img src="/assets/logo-mark.png" alt="" class="nav-logo-mark" aria-hidden="true">
+                <span class="nav-logo-word">週読</span>
+            </a>
+            <div class="nav-links">
+                <div id="nav-menu" class="nav-menu">
+                    <a href="/ko/about.html">슈도쿠 소개</a>
+                    <a href="/ko/archive.html">지난 책</a>
+                    <a href="/login.html" class="nav-login" hidden aria-hidden="true">로그인</a>
+                </div>
+                <div class="lang-switch" id="lang-switch"><button type="button" class="lang-switch__btn" id="lang-switch-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-switch-menu" aria-label="언어: 한국어"><svg class="lang-switch__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/></svg><span class="lang-switch__name">한국어</span></button><ul class="lang-switch__menu" id="lang-switch-menu" hidden><li><a href="/" lang="ja" hreflang="ja" data-locale="ja">日本語</a></li><li><a href="/en/" lang="en" hreflang="en" data-locale="en">English</a></li><li><a href="/zh-tw/" lang="zh-Hant" hreflang="zh-Hant" data-locale="zh-Hant">繁體中文</a></li><li><a href="/zh-cn/" lang="zh-Hans" hreflang="zh-Hans" data-locale="zh-Hans">简体中文</a></li><li><a href="/ko/" lang="ko" hreflang="ko" data-locale="ko" aria-current="true">한국어</a></li></ul></div>
+                <a href="/ko/#subscribe" class="nav-cta">구독하기</a>
+                <button id="nav-menu-toggle" class="nav-hamburger" aria-label="메뉴 열기" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    
+    <main class="hero">
+        <div class="hero-container">
+            
+            
+
+            <p class="coming-soon">한국어 서평을 준비하고 있습니다. 구독해 두시면 공개되는 대로 알려드릴게요.</p>
+            
+            <div class="book-showcase" style="opacity:0">
+                
+                <div class="book-visual">
+                    <div class="book-glow"></div>
+                    <div class="book-cover-wrapper">
+                        <div class="book-tilt book-tilt--hero"><div class="book-tilt__inner">
+                            <img id="home-book-cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
+                                alt="" class="book-cover" width="300" height="450" fetchpriority="high"><span class="book-tilt__gloss" aria-hidden="true"></span>
+                        </div></div>
+                        <span class="book-open-hint" id="home-book-open-hint" aria-hidden="true" hidden><span class="hint-touch">탭해서 읽기</span><span class="hint-mouse">클릭해서 읽기</span></span>
+                        <div class="book-shadow"></div>
+                    </div>
+                </div>
+
+                
+                <div class="book-info">
+                    <p id="home-book-category" class="book-category"></p>
+                    <h1 id="home-book-title" class="book-title"></h1>
+                    <p id="home-book-author" class="book-author"></p>
+                    <p id="home-book-publisher" class="book-publisher" hidden></p>
+
+                    
+                    <blockquote class="book-quote">
+                        <p id="home-book-quote"></p>
+                    </blockquote>
+                </div>
+            </div>
+
+            
+            <div class="book-prose">
+                
+                <div id="home-book-description" class="book-description"></div>
+
+                
+                <div class="book-cta" hidden>
+                    <div class="cta-group">
+                        <a href="#" target="_blank"
+                            rel="noopener noreferrer" class="btn btn-amazon" id="buy-amazon" data-track-type="affiliate"
+                            data-platform="amazon" data-book-title="">
+                            <span class="btn-text">Amazon</span>
+                        </a>
+                    </div>
+                    <p class="affiliate-note">※ 이 페이지는 제휴 링크를 사용합니다</p>
+                </div>
+
+                
+                <div class="book-after">
+                    <a href="#subscribe" class="book-after-subscribe"><span>매주 토요일, 고요한 아침에 한 권.</span><span>무료, 광고 없음.</span><span>이메일로 받기</span></a>
+                    <a href="/ko/archive.html" class="book-after-archive">지난 책 보기</a>
+                </div>
+            </div>
+
+            
+            <div class="countdown-section">
+                <p class="countdown-label">다음 책까지</p>
+                <div class="countdown" id="countdown">
+                    <div class="countdown-item">
+                        <span class="countdown-value" id="days">0</span>
+                        <span class="countdown-unit">일</span>
+                    </div>
+                    <div class="countdown-item">
+                        <span class="countdown-value" id="hours">0</span>
+                        <span class="countdown-unit">시간</span>
+                    </div>
+                    <div class="countdown-item">
+                        <span class="countdown-value" id="minutes">0</span>
+                        <span class="countdown-unit">분</span>
+                    </div>
+                </div>
+                <p class="countdown-message">지금은 이 한 권에 집중하세요</p>
+            </div>
+        </div>
+    </main>
+
+    
+    <section class="newsletter" id="subscribe">
+        <div class="newsletter-container">
+            <div class="newsletter-content">
+                <h2 class="newsletter-title">매주 토요일 아침, 한 권의 책이 도착합니다</h2>
+                <p class="newsletter-description">
+                    새로운 책이 올라오면 이메일로 보내드립니다.<br>무료. 광고 없음. 세일도, 권유도 없습니다.<br>오직 한 권의 책과의 만남만.
+                </p>
+                <form class="newsletter-form" id="newsletter-form">
+                    <input type="email" id="newsletter-email" placeholder="이메일 주소" class="newsletter-input" required autocomplete="email">
+                    <button type="submit" class="newsletter-btn" id="newsletter-submit">구독하기</button>
+                </form>
+                <p class="newsletter-status" id="newsletter-status" aria-live="polite"></p>
+                <p class="newsletter-privacy">안내 메일만 보냅니다. 광고와 세일은 없습니다. 언제든 해지할 수 있습니다.</p>
+            </div>
+        </div>
+    </section>
+
+    
+    <section class="about" id="about">
+        <div class="about-container">
+            <h2 class="about-title">왜 일주일에 한 권일까요</h2>
+            <div class="about-content">
+                <p>
+                    매일 끝없는 정보가 우리 스마트폰으로 쏟아집니다.<br>SNS, 뉴스, 알림, 광고——.<br>어느새 내가 무슨 생각을 하고 있었는지조차 잊어버립니다.
+                </p>
+                <p>
+                    이 사이트는 바쁜 당신에게<br><strong>“이번 주는 이것 하나”</strong>라는 선택을 제안합니다.
+                </p>
+                <p>
+                    일주일에 한 권.<br>그것만으로도 책을 통해 나를 마주하는 시간이 생깁니다.
+                </p>
+                <p>
+                    정보를 쫓는 대신,<br>한 권의 책과 차분히 대화하세요.<br>그런 고요한 시간을 당신의 일상에 되찾아 드리고 싶습니다.
+                </p>
+                <p class="about-signature">그것이 이 사이트의 바람입니다.</p>
+            </div>
+        </div>
+    </section>
+
+    
+    <section class="archive" id="archive">
+        <div class="archive-container">
+            <h2 class="archive-title">지난 책</h2>
+            <div class="archive-grid" id="home-archive-grid">
+                <p id="home-archive-empty" style="grid-column: 1 / -1; text-align: center; color: var(--color-text-secondary); margin: 20px 0;">
+                    지난 책을 준비 중입니다. 조금만 기다려 주세요.
+                </p>
+            </div>
+            <a href="/ko/archive.html" class="archive-more">모든 책 보기 →</a>
+        </div>
+    </section>
+
+    
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span class="footer-logo">週読</span>
+                <p class="footer-tagline">일주일에 한 권, 나를 마주하는 시간</p>
+            </div>
+            <div class="footer-links">
+                <a href="/ko/privacy.html">개인정보 처리방침</a>
+                <a href="/ko/about.html">문의</a>
+            </div>
+            <p class="footer-copyright">© 2026 週読 All rights reserved.</p>
+        </div>
+    </footer>
+    <script id="books-data" type="application/json">
+[]
+</script>
+    <script type="application/json" id="i18n-data">{"locale":"ko","lang":"ko","strings":{"week.label":"제{n}주","week.remaining":"올해 {n}주 남음","week.last":"올해의 마지막 한 권","date.range":"{a} ~ {b}","alt.thisWeek":"이번 주의 책: ","book.untitled":"제목 없음","book.noAuthor":"저자 미상","newsletter.sending":"전송 중…","newsletter.invalidEmail":"이메일 주소를 입력해 주세요.","newsletter.success":"첫 메일이 방금 출발했습니다.\u003cbr>보이지 않으면 스팸함을 확인해 주세요.","newsletter.error":"구독에 실패했습니다. 다시 시도해 주세요.","newsletter.network":"통신 오류가 발생했습니다. 다시 시도해 주세요.","newsletter.button":"구독하기","reader.cta":"이어지는 이야기는 이 책에서.","reader.buy":"Amazon에서 보기","reader.swipe":"스와이프로도 넘길 수 있어요","nav.menuOpen":"메뉴 열기","nav.menuClose":"메뉴 닫기","archive.count":"{n}권"}}</script>
+    <script src="/i18n-ui.js"></script>
+    <script src="/analytics-config.js"></script>
+    <script src="/script.js"></script>
+    <script src="/newsletter.js"></script>
+    
+    <div class="book-reader-overlay" id="book-reader-overlay" role="dialog" aria-modal="true" aria-label="서평 읽기">
+      <button class="book-reader-close" id="book-reader-close" aria-label="닫기">✕</button>
+      <div class="book-body">
+        <div class="book-front-cover" id="book-cover" aria-hidden="true">
+          <p class="book-front-title" id="home-front-cover-title"></p>
+        </div>
+        <div class="book-spread" id="book-spread">
+          <div class="book-page book-page-right">
+            <div id="book-page-right-text"></div>
+          </div>
+          <div class="book-gutter" aria-hidden="true"></div>
+          <div class="book-page book-page-left">
+            <div id="book-page-left-text"></div>
+          </div>
+        </div>
+        <div class="book-nav-bar">
+          <button class="book-nav-btn" id="book-nav-next" aria-label="다음 면">다음 →</button>
+          <span class="book-spread-indicator" id="book-spread-indicator"></span>
+          <button class="book-nav-btn" id="book-nav-prev" aria-label="이전 면">← 이전</button>
+        </div>
+      </div>
+    </div>
+    <script src="/book-reader.js"></script>
+    <script src="/nav.js"></script>
+</body>
+
+</html>

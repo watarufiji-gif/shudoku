@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>訂閱完成 | 週読</title>
+    <meta name="robots" content="noindex">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:url" content="https://syudoku.com/zh-tw/welcome.html">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .welcome-container {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: calc(var(--nav-h) + 59px) 24px 100px;
+            text-align: center;
+        }
+
+        .welcome-title {
+            font-family: 'Shippori Mincho', serif;
+            font-size: clamp(1.4rem, 4vw, 1.9rem);
+            font-weight: 500;
+            line-height: 1.6;
+            color: var(--color-text);
+            margin-bottom: 24px;
+        }
+
+        .welcome-body {
+            font-size: 0.95rem;
+            line-height: 2;
+            color: var(--color-muted, #888);
+        }
+
+        .welcome-link {
+            display: inline-block;
+            margin-top: 40px;
+            font-size: 0.85rem;
+            color: var(--color-text);
+            text-decoration: underline;
+            text-decoration-color: var(--color-accent, #8B7355);
+            text-underline-offset: 4px;
+        }
+
+        .welcome-link:hover {
+            color: var(--color-accent, #8B7355);
+        }
+
+        [hidden] { display: none !important; }
+    </style>
+</head>
+
+<body>
+    <nav class="nav">
+        <div class="nav-container">
+            <a href="/zh-tw/" class="nav-logo" aria-label="週読 首頁">
+                <img src="/assets/logo-mark.png" alt="" class="nav-logo-mark" aria-hidden="true">
+                <span class="nav-logo-word">週読</span>
+            </a>
+            <div class="nav-links">
+                <div id="nav-menu" class="nav-menu">
+                    <a href="/zh-tw/about.html">關於週読</a>
+                    <a href="/zh-tw/archive.html">過往書單</a>
+                    <a href="/my-library.html" hidden aria-hidden="true">閱讀紀錄</a>
+                    <a href="/login.html" class="nav-login" hidden aria-hidden="true">登入</a>
+                </div>
+                <div class="lang-switch" id="lang-switch"><button type="button" class="lang-switch__btn" id="lang-switch-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-switch-menu" aria-label="語言: 繁體中文"><svg class="lang-switch__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/></svg><span class="lang-switch__name">繁體中文</span></button><ul class="lang-switch__menu" id="lang-switch-menu" hidden><li><a href="/welcome.html" lang="ja" hreflang="ja" data-locale="ja">日本語</a></li><li><a href="/en/welcome.html" lang="en" hreflang="en" data-locale="en">English</a></li><li><a href="/zh-tw/welcome.html" lang="zh-Hant" hreflang="zh-Hant" data-locale="zh-Hant" aria-current="true">繁體中文</a></li><li><a href="/zh-cn/welcome.html" lang="zh-Hans" hreflang="zh-Hans" data-locale="zh-Hans">简体中文</a></li><li><a href="/ko/welcome.html" lang="ko" hreflang="ko" data-locale="ko">한국어</a></li></ul></div>
+                <a href="/zh-tw/#subscribe" class="nav-cta" hidden aria-hidden="true">訂閱</a>
+                <button id="nav-menu-toggle" class="nav-hamburger" aria-label="開啟選單" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <div class="welcome-container">
+
+            
+            <div id="state-success">
+                <h1 class="welcome-title">訂閱完成。<br>你也是週読的一份子了。</h1>
+                <p class="welcome-body">
+                    可以關閉這個頁面了。<br>週六早晨，我們會安靜地送上一本書。
+                </p>
+            </div>
+
+            
+            <div id="state-error" hidden>
+                <h1 class="welcome-title">這個連結<br>似乎已經過期。</h1>
+                <p class="welcome-body">
+                    連結只能使用一次。<br>請再登記一次電子郵件，我們會寄出新的確認信。
+                </p>
+                <a href="/zh-tw/#subscribe" class="welcome-link">回到訂閱表單</a>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span class="footer-logo">週読</span>
+                <p class="footer-tagline">每週一本書，留給自己的安靜時光</p>
+            </div>
+            <div class="footer-links">
+                <a href="/zh-tw/privacy.html">隱私權政策</a>
+                <a href="/zh-tw/about.html">聯絡我們</a>
+            </div>
+            <p class="footer-copyright">© 2026 週読 All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="/welcome.js"></script>
+    <script type="application/json" id="i18n-data">{"locale":"zh-Hant","lang":"zh-Hant","strings":{"week.label":"第{n}週","week.remaining":"今年還剩{n}週","week.last":"今年的最後一本書","date.range":"{a} – {b}","alt.thisWeek":"本週這本書：","book.untitled":"未命名","book.noAuthor":"作者不詳","newsletter.sending":"傳送中…","newsletter.invalidEmail":"請輸入你的電子郵件地址。","newsletter.success":"第一封信已經出發了。\u003cbr>若沒看到，請查看垃圾郵件匣。","newsletter.error":"訂閱失敗，請再試一次。","newsletter.network":"發生連線錯誤，請再試一次。","newsletter.button":"訂閱","reader.cta":"接下來，請翻開這本書。","reader.buy":"到 Amazon 查看","reader.swipe":"也可以滑動翻頁","nav.menuOpen":"開啟選單","nav.menuClose":"關閉選單","archive.count":"{n}本"}}</script>
+    <script src="/i18n-ui.js"></script>
+    <script src="/analytics-config.js"></script>
+    <script src="/ga4.js"></script>
+    <script src="/nav.js"></script>
+</body>
+
+</html>

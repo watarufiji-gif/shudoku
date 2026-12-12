@@ -85,6 +85,18 @@ generate-pages.js が microCMS から全書籍を取得し以下を生成：
 承認フローは**現時点では未実装**（将来フェーズで導入予定）。
 現在は「microCMS で公開 = 即サイト反映」。
 
+### 多言語化（実装中・docs/i18n-spec.md v2 / Phase 1 完了）
+
+- 言語：ja（`/`・既定）/ en（`/en/`）/ zh-Hant（`/zh-tw/`）/ zh-Hans（`/zh-cn/`）/ ko（`/ko/`）。ja の既存 URL は変えない。
+- **固定ページの元は `templates/*.html`（index / about / welcome / privacy）と `i18n/<locale>.json`。**
+  ルート直下の `index.html` `about.html` `welcome.html` `privacy.html` と `/en/` などの下は**生成物**（`generate-pages.js` が出力。コミット対象）。直接編集しない。
+- 画面の文言は `i18n/*.json` のキーで管理（キーは5言語で同じ）。`node scripts/test-i18n.js` で整合性を確認できる。
+- 書評ページは、その言語の翻訳（microCMS の `translations`、Phase 2 で追加）がある記事だけ生成する。翻訳が 1 冊も無い言語は「準備中」（noindex・sitemap/hreflang に出さない）。
+- プライバシーポリシーは日本語原文のまま（他言語には「日本語版が正」の注記だけ）。出版社名は日本語表記のまま。`book-1.html` / `book-22.html` は対象外。
+- budoux（日本語の文節分割）は ja だけ。ブラウザ側の文言・言語切替・案内バナーは `i18n-ui.js`（外部 JS。CSP が inline script を許さない）。
+- `generate-pages.js` のテスト用環境変数：`I18N_BOOKS_FILE`（microCMS を叩かず記事 JSON を使う）、`OUT_DIR`（出力先）。本番では使わない。
+- `check-overflow.js` は `/en/` `/zh-tw/` `/zh-cn/` `/ko/` の全ページも測る。
+
 ---
 
 ## 表紙画像の取得ロジック（3段階 fallback）

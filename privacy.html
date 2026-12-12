@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://cdn.jsdelivr.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://*.microcms.io https://api.openbd.jp https://www.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com; form-action 'self'; upgrade-insecure-requests">
     <title>利用規約・プライバシーポリシー | 週読</title>
+    <link rel="canonical" href="https://syudoku.com/privacy.html">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:url" content="https://syudoku.com/privacy.html">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
@@ -14,7 +17,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/style.css">
     <style>
         .policy-container {
             max-width: 900px;
@@ -89,18 +92,19 @@
 <body>
     <nav class="nav">
         <div class="nav-container">
-            <a href="index.html" class="nav-logo" aria-label="週読 ホーム">
+            <a href="/" class="nav-logo" aria-label="週読 ホーム">
                 <img src="/assets/logo-mark.png" alt="" class="nav-logo-mark" aria-hidden="true">
                 <span class="nav-logo-word">週読</span>
             </a>
             <div class="nav-links">
                 <div id="nav-menu" class="nav-menu">
-                    <a href="about.html">週読について</a>
-                    <a href="archive.html">過去の本</a>
-                    <a href="my-library.html" hidden aria-hidden="true">読書記録</a>
-                    <a href="login.html" class="nav-login" hidden aria-hidden="true">ログイン</a>
+                    <a href="/about.html">週読について</a>
+                    <a href="/archive.html">過去の本</a>
+                    <a href="/my-library.html" hidden aria-hidden="true">読書記録</a>
+                    <a href="/login.html" class="nav-login" hidden aria-hidden="true">ログイン</a>
                 </div>
-                <a href="index.html#subscribe" class="nav-cta" hidden aria-hidden="true">購読する</a>
+                <div class="lang-switch" id="lang-switch"><button type="button" class="lang-switch__btn" id="lang-switch-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-switch-menu" aria-label="言語: 日本語"><svg class="lang-switch__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/></svg><span class="lang-switch__name">日本語</span></button><ul class="lang-switch__menu" id="lang-switch-menu" hidden><li><a href="/privacy.html" lang="ja" hreflang="ja" data-locale="ja" aria-current="true">日本語</a></li><li><a href="/en/privacy.html" lang="en" hreflang="en" data-locale="en">English</a></li><li><a href="/zh-tw/privacy.html" lang="zh-Hant" hreflang="zh-Hant" data-locale="zh-Hant">繁體中文</a></li><li><a href="/zh-cn/privacy.html" lang="zh-Hans" hreflang="zh-Hans" data-locale="zh-Hans">简体中文</a></li><li><a href="/ko/privacy.html" lang="ko" hreflang="ko" data-locale="ko">한국어</a></li></ul></div>
+                <a href="/#subscribe" class="nav-cta" hidden aria-hidden="true">購読する</a>
                 <button id="nav-menu-toggle" class="nav-hamburger" aria-label="メニューを開く" aria-expanded="false">
                     <span></span><span></span><span></span>
                 </button>
@@ -268,15 +272,17 @@
                 <p class="footer-tagline">週に一冊、自分と向き合う時間を</p>
             </div>
             <div class="footer-links">
-                <a href="privacy.html">プライバシーポリシー</a>
-                <a href="about.html">お問い合わせ</a>
+                <a href="/privacy.html">プライバシーポリシー</a>
+                <a href="/about.html">お問い合わせ</a>
             </div>
             <p class="footer-copyright">© 2026 週読 All rights reserved.</p>
         </div>
     </footer>
-    <script src="analytics-config.js"></script>
-    <script src="script.js"></script>
-    <script src="nav.js"></script>
+    <script type="application/json" id="i18n-data">{"locale":"ja","lang":"ja","strings":{"week.label":"第{n}週","week.remaining":"今年あと{n}週","week.last":"今年最後の一冊","date.range":"{a}〜{b}","alt.thisWeek":"今週の一冊: ","book.untitled":"タイトル未設定","book.noAuthor":"著者未設定","newsletter.sending":"送信中…","newsletter.invalidEmail":"素敵なメールアドレスを打ち込んじゃってください！","newsletter.success":"一通目、さっき旅立ちました。\u003cbr>もし迷惑メールに紛れていたら、拾ってあげてください。","newsletter.error":"登録に失敗しました。もう一度お試しください。","newsletter.network":"通信エラーが発生しました。もう一度お試しください。","newsletter.button":"購読する","reader.cta":"続きは、この一冊で。","reader.buy":"Amazonで見る","reader.swipe":"スワイプでもめくれます","nav.menuOpen":"メニューを開く","nav.menuClose":"メニューを閉じる","archive.count":"{n}冊"},"banner":{}}</script>
+    <script src="/i18n-ui.js"></script>
+    <script src="/analytics-config.js"></script>
+    <script src="/script.js"></script>
+    <script src="/nav.js"></script>
 </body>
 
 </html>

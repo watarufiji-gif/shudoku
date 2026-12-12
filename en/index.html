@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://cdn.jsdelivr.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://*.microcms.io https://api.openbd.jp https://www.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com; form-action 'self'; upgrade-insecure-requests">
+    <title>Shūdoku 週読 | One book a week. A quiet hour with yourself.</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <meta name="description" content="One book a week, for busy lives. A carefully chosen book makes room in your mind.">
+    <meta name="keywords" content="reading, books, book recommendations, weekly newsletter, book reviews">
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="https://syudoku.com/en/">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://syudoku.com/en/">
+    <meta property="og:title" content="Shūdoku 週読 | One book a week. A quiet hour with yourself.">
+    <meta property="og:description" content="One book a week, for busy lives. A carefully chosen book makes room in your mind.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://books.google.com/books/content?id=RFyNBQAAQBAJ&printsec=frontcover&img=1&zoom=0&source=gbs_api">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/book-tilt.js" defer></script>
+</head>
+
+<body>
+    
+    <nav class="nav">
+        <div class="nav-container">
+            <a href="/en/" class="nav-logo" aria-label="Shūdoku home">
+                <img src="/assets/logo-mark.png" alt="" class="nav-logo-mark" aria-hidden="true">
+                <span class="nav-logo-word">週読</span>
+            </a>
+            <div class="nav-links">
+                <div id="nav-menu" class="nav-menu">
+                    <a href="/en/about.html">About</a>
+                    <a href="/en/archive.html">Past books</a>
+                    <a href="/login.html" class="nav-login" hidden aria-hidden="true">Log in</a>
+                </div>
+                <div class="lang-switch" id="lang-switch"><button type="button" class="lang-switch__btn" id="lang-switch-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-switch-menu" aria-label="Language: English"><svg class="lang-switch__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/></svg><span class="lang-switch__name">English</span></button><ul class="lang-switch__menu" id="lang-switch-menu" hidden><li><a href="/" lang="ja" hreflang="ja" data-locale="ja">日本語</a></li><li><a href="/en/" lang="en" hreflang="en" data-locale="en" aria-current="true">English</a></li><li><a href="/zh-tw/" lang="zh-Hant" hreflang="zh-Hant" data-locale="zh-Hant">繁體中文</a></li><li><a href="/zh-cn/" lang="zh-Hans" hreflang="zh-Hans" data-locale="zh-Hans">简体中文</a></li><li><a href="/ko/" lang="ko" hreflang="ko" data-locale="ko">한국어</a></li></ul></div>
+                <a href="/en/#subscribe" class="nav-cta">Subscribe</a>
+                <button id="nav-menu-toggle" class="nav-hamburger" aria-label="Open menu" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    
+    <main class="hero">
+        <div class="hero-container">
+            
+            
+
+            <p class="coming-soon">English reviews are on the way. Subscribe below and we will tell you when they arrive.</p>
+            
+            <div class="book-showcase" style="opacity:0">
+                
+                <div class="book-visual">
+                    <div class="book-glow"></div>
+                    <div class="book-cover-wrapper">
+                        <div class="book-tilt book-tilt--hero"><div class="book-tilt__inner">
+                            <img id="home-book-cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
+                                alt="" class="book-cover" width="300" height="450" fetchpriority="high"><span class="book-tilt__gloss" aria-hidden="true"></span>
+                        </div></div>
+                        <span class="book-open-hint" id="home-book-open-hint" aria-hidden="true" hidden><span class="hint-touch">Tap to read</span><span class="hint-mouse">Click to read</span></span>
+                        <div class="book-shadow"></div>
+                    </div>
+                </div>
+
+                
+                <div class="book-info">
+                    <p id="home-book-category" class="book-category"></p>
+                    <h1 id="home-book-title" class="book-title"></h1>
+                    <p id="home-book-author" class="book-author"></p>
+                    <p id="home-book-publisher" class="book-publisher" hidden></p>
+
+                    
+                    <blockquote class="book-quote">
+                        <p id="home-book-quote"></p>
+                    </blockquote>
+                </div>
+            </div>
+
+            
+            <div class="book-prose">
+                
+                <div id="home-book-description" class="book-description"></div>
+
+                
+                <div class="book-cta" hidden>
+                    <div class="cta-group">
+                        <a href="#" target="_blank"
+                            rel="noopener noreferrer" class="btn btn-amazon" id="buy-amazon" data-track-type="affiliate"
+                            data-platform="amazon" data-book-title="">
+                            <span class="btn-text">Amazon</span>
+                        </a>
+                    </div>
+                    <p class="affiliate-note">* This page uses affiliate links.</p>
+                </div>
+
+                
+                <div class="book-after">
+                    <a href="#subscribe" class="book-after-subscribe"><span>One book, every quiet Saturday morning.</span><span>Free. No ads.</span><span>Get it by email</span></a>
+                    <a href="/en/archive.html" class="book-after-archive">See past books</a>
+                </div>
+            </div>
+
+            
+            <div class="countdown-section">
+                <p class="countdown-label">Until the next book</p>
+                <div class="countdown" id="countdown">
+                    <div class="countdown-item">
+                        <span class="countdown-value" id="days">0</span>
+                        <span class="countdown-unit">days</span>
+                    </div>
+                    <div class="countdown-item">
+                        <span class="countdown-value" id="hours">0</span>
+                        <span class="countdown-unit">hrs</span>
+                    </div>
+                    <div class="countdown-item">
+                        <span class="countdown-value" id="minutes">0</span>
+                        <span class="countdown-unit">min</span>
+                    </div>
+                </div>
+                <p class="countdown-message">For now, stay with this one.</p>
+            </div>
+        </div>
+    </main>
+
+    
+    <section class="newsletter" id="subscribe">
+        <div class="newsletter-container">
+            <div class="newsletter-content">
+                <h2 class="newsletter-title">One book, every Saturday morning</h2>
+                <p class="newsletter-description">
+                    When a new book goes up, we send it by email.<br>Free. No ads. No sales pitches.<br>Just an encounter with one book.
+                </p>
+                <form class="newsletter-form" id="newsletter-form">
+                    <input type="email" id="newsletter-email" placeholder="Email address" class="newsletter-input" required autocomplete="email">
+                    <button type="submit" class="newsletter-btn" id="newsletter-submit">Subscribe</button>
+                </form>
+                <p class="newsletter-status" id="newsletter-status" aria-live="polite"></p>
+                <p class="newsletter-privacy">Announcements only. No ads, no sales. Unsubscribe anytime.</p>
+            </div>
+        </div>
+    </section>
+
+    
+    <section class="about" id="about">
+        <div class="about-container">
+            <h2 class="about-title">Why one book a week?</h2>
+            <div class="about-content">
+                <p>
+                    Every day, endless information pours into our phones.<br>Social media, news, notifications, ads.<br>Before long, we forget what we were even thinking.
+                </p>
+                <p>
+                    This site offers busy people like you a different choice:<br><strong>This week, just this.</strong>
+                </p>
+                <p>
+                    One book a week.<br>That alone is enough to make time to face yourself.
+                </p>
+                <p>
+                    Don't chase information.<br>Sit down and talk with one book.<br>I want you to have that quiet time back.
+                </p>
+                <p class="about-signature">That is what this site hopes for.</p>
+            </div>
+        </div>
+    </section>
+
+    
+    <section class="archive" id="archive">
+        <div class="archive-container">
+            <h2 class="archive-title">Back issues</h2>
+            <div class="archive-grid" id="home-archive-grid">
+                <p id="home-archive-empty" style="grid-column: 1 / -1; text-align: center; color: var(--color-text-secondary); margin: 20px 0;">
+                    Back issues are coming soon.
+                </p>
+            </div>
+            <a href="/en/archive.html" class="archive-more">See all books →</a>
+        </div>
+    </section>
+
+    
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span class="footer-logo">週読</span>
+                <p class="footer-tagline">One book a week. A quiet hour with yourself.</p>
+            </div>
+            <div class="footer-links">
+                <a href="/en/privacy.html">Privacy Policy</a>
+                <a href="/en/about.html">Contact</a>
+            </div>
+            <p class="footer-copyright">© 2026 週読 All rights reserved.</p>
+        </div>
+    </footer>
+    <script id="books-data" type="application/json">
+[]
+</script>
+    <script type="application/json" id="i18n-data">{"locale":"en","lang":"en","strings":{"week.label":"Week {n}","week.remaining":"{n} weeks left this year","week.last":"The last book of the year","date.range":"{a} – {b}","alt.thisWeek":"This week's book: ","book.untitled":"Untitled","book.noAuthor":"Author unknown","newsletter.sending":"Sending…","newsletter.invalidEmail":"Please enter your email address.","newsletter.success":"Your first email is on its way.\u003cbr>If you cannot find it, check your spam folder.","newsletter.error":"Subscription failed. Please try again.","newsletter.network":"Network error. Please try again.","newsletter.button":"Subscribe","reader.cta":"The rest is in the book.","reader.buy":"See on Amazon","reader.swipe":"Swipe to turn the page","nav.menuOpen":"Open menu","nav.menuClose":"Close menu","archive.count":"{n} books"}}</script>
+    <script src="/i18n-ui.js"></script>
+    <script src="/analytics-config.js"></script>
+    <script src="/script.js"></script>
+    <script src="/newsletter.js"></script>
+    
+    <div class="book-reader-overlay" id="book-reader-overlay" role="dialog" aria-modal="true" aria-label="Read the review">
+      <button class="book-reader-close" id="book-reader-close" aria-label="Close">✕</button>
+      <div class="book-body">
+        <div class="book-front-cover" id="book-cover" aria-hidden="true">
+          <p class="book-front-title" id="home-front-cover-title"></p>
+        </div>
+        <div class="book-spread" id="book-spread">
+          <div class="book-page book-page-right">
+            <div id="book-page-right-text"></div>
+          </div>
+          <div class="book-gutter" aria-hidden="true"></div>
+          <div class="book-page book-page-left">
+            <div id="book-page-left-text"></div>
+          </div>
+        </div>
+        <div class="book-nav-bar">
+          <button class="book-nav-btn" id="book-nav-next" aria-label="Next spread">Next →</button>
+          <span class="book-spread-indicator" id="book-spread-indicator"></span>
+          <button class="book-nav-btn" id="book-nav-prev" aria-label="Previous spread">← Back</button>
+        </div>
+      </div>
+    </div>
+    <script src="/book-reader.js"></script>
+    <script src="/nav.js"></script>
+</body>
+
+</html>

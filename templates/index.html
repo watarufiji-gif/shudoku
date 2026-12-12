@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="{{@lang}}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://cdn.jsdelivr.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://*.microcms.io https://api.openbd.jp https://www.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com; form-action 'self'; upgrade-insecure-requests">
+    <title>{{index.title}}</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <meta name="description" content="{{index.description}}">
+    <meta name="keywords" content="{{index.keywords}}">
+    {{@head_i18n}}
+    <meta property="og:title" content="{{index.title}}">
+    <meta property="og:description" content="{{index.description}}">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://books.google.com/books/content?id=RFyNBQAAQBAJ&printsec=frontcover&img=1&zoom=0&source=gbs_api">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/book-tilt.js" defer></script>
+</head>
+
+<body>
+    <!-- ナビゲーション -->
+    <nav class="nav">
+        <div class="nav-container">
+            <a href="{{@home}}" class="nav-logo" aria-label="{{nav.logoLabel}}">
+                <img src="/assets/logo-mark.png" alt="" class="nav-logo-mark" aria-hidden="true">
+                <span class="nav-logo-word">週読</span>
+            </a>
+            <div class="nav-links">
+                <div id="nav-menu" class="nav-menu">
+                    <a href="{{@p_about}}">{{nav.about}}</a>
+                    <a href="{{@p_archive}}">{{nav.archive}}</a>
+                    <a href="/login.html" class="nav-login" hidden aria-hidden="true">{{nav.login}}</a>
+                </div>
+                {{@switcher}}
+                <a href="{{@home}}#subscribe" class="nav-cta">{{nav.subscribe}}</a>
+                <button id="nav-menu-toggle" class="nav-hamburger" aria-label="{{nav.menuOpen}}" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ヒーローセクション -->
+    <main class="hero">
+        <div class="hero-container">
+            <!-- 週のカウンター -->
+            <div class="week-badge">
+                <span id="home-week-number" class="week-number">{{@week_number}}</span>
+                <span id="home-week-date" class="week-date">{{index.weekDate}}</span>
+                <span id="home-year-remaining" class="week-remaining week-remaining-below">{{@year_remaining}}</span>
+                <p id="home-cms-status" style="margin-top: 8px; font-size: 0.8rem; color: var(--color-text-muted);" hidden></p>
+            </div>
+
+            {{@coming_soon}}
+            <!-- メインコンテンツ -->
+            <div class="book-showcase" style="opacity:0">
+                <!-- 本の画像 -->
+                <div class="book-visual">
+                    <div class="book-glow"></div>
+                    <div class="book-cover-wrapper">
+                        <div class="book-tilt book-tilt--hero"><div class="book-tilt__inner">
+                            <img id="home-book-cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
+                                alt="" class="book-cover" width="300" height="450" fetchpriority="high"><span class="book-tilt__gloss" aria-hidden="true"></span>
+                        </div></div>
+                        <span class="book-open-hint" id="home-book-open-hint" aria-hidden="true" hidden><span class="hint-touch">{{index.hintTouch}}</span><span class="hint-mouse">{{index.hintMouse}}</span></span>
+                        <div class="book-shadow"></div>
+                    </div>
+                </div>
+
+                <!-- 本の情報（見出し部分：カテゴリ・タイトル・著者・引用） -->
+                <div class="book-info">
+                    <p id="home-book-category" class="book-category"></p>
+                    <h1 id="home-book-title" class="book-title"></h1>
+                    <p id="home-book-author" class="book-author"></p>
+                    <p id="home-book-publisher" class="book-publisher" hidden></p>
+
+                    <!-- 引用 -->
+                    <blockquote class="book-quote">
+                        <p id="home-book-quote"></p>
+                    </blockquote>
+                </div>
+            </div>
+
+            <!-- 本文・CTAをグリッド外に出してページ中央配置 -->
+            <div class="book-prose">
+                <!-- 紹介文 -->
+                <div id="home-book-description" class="book-description"></div>
+
+                <!-- CTA: 購入ボタン（URLが確定するまで非表示） -->
+                <div class="book-cta" hidden>
+                    <div class="cta-group">
+                        <a href="#" target="_blank"
+                            rel="noopener noreferrer" class="btn btn-amazon" id="buy-amazon" data-track-type="affiliate"
+                            data-platform="amazon" data-book-title="">
+                            <span class="btn-text">Amazon</span>
+                        </a>
+                    </div>
+                    <p class="affiliate-note">{{index.affiliateNote}}</p>
+                </div>
+
+                <!-- 本文末の導線（購読 → 過去の本） -->
+                <div class="book-after">
+                    <a href="#subscribe" class="book-after-subscribe"><span>{{index.afterSubscribe1}}</span><span>{{index.afterSubscribe2}}</span><span>{{index.afterSubscribe3}}</span></a>
+                    <a href="{{@p_archive}}" class="book-after-archive">{{index.afterArchive}}</a>
+                </div>
+            </div>
+
+            <!-- 次の更新までのカウントダウン -->
+            <div class="countdown-section">
+                <p class="countdown-label">{{countdown.label}}</p>
+                <div class="countdown" id="countdown">
+                    <div class="countdown-item">
+                        <span class="countdown-value" id="days">0</span>
+                        <span class="countdown-unit">{{countdown.day}}</span>
+                    </div>
+                    <div class="countdown-item">
+                        <span class="countdown-value" id="hours">0</span>
+                        <span class="countdown-unit">{{countdown.hour}}</span>
+                    </div>
+                    <div class="countdown-item">
+                        <span class="countdown-value" id="minutes">0</span>
+                        <span class="countdown-unit">{{countdown.minute}}</span>
+                    </div>
+                </div>
+                <p class="countdown-message">{{countdown.message}}</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ニュースレター登録セクション -->
+    <section class="newsletter" id="subscribe">
+        <div class="newsletter-container">
+            <div class="newsletter-content">
+                <h2 class="newsletter-title">{{newsletter.title}}</h2>
+                <p class="newsletter-description">
+                    {{newsletter.description}}
+                </p>
+                <form class="newsletter-form" id="newsletter-form">
+                    <input type="email" id="newsletter-email" placeholder="{{newsletter.placeholder}}" class="newsletter-input" required autocomplete="email">
+                    <button type="submit" class="newsletter-btn" id="newsletter-submit">{{newsletter.button}}</button>
+                </form>
+                <p class="newsletter-status" id="newsletter-status" aria-live="polite"></p>
+                <p class="newsletter-privacy">{{newsletter.privacy}}</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 週読について -->
+    <section class="about" id="about">
+        <div class="about-container">
+            <h2 class="about-title">{{about.title}}</h2>
+            <div class="about-content">
+                <p>
+                    {{about.p1}}
+                </p>
+                <p>
+                    {{about.p2}}
+                </p>
+                <p>
+                    {{about.p3}}
+                </p>
+                <p>
+                    {{about.p4}}
+                </p>
+                <p class="about-signature">{{about.signature}}</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 過去の本アーカイブ -->
+    <section class="archive" id="archive">
+        <div class="archive-container">
+            <h2 class="archive-title">{{archive.title}}</h2>
+            <div class="archive-grid" id="home-archive-grid">
+                <p id="home-archive-empty" style="grid-column: 1 / -1; text-align: center; color: var(--color-text-secondary); margin: 20px 0;">
+                    {{archive.empty}}
+                </p>
+            </div>
+            <a href="{{@p_archive}}" class="archive-more">{{archive.more}}</a>
+        </div>
+    </section>
+
+    <!-- フッター -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span class="footer-logo">週読</span>
+                <p class="footer-tagline">{{footer.tagline}}</p>
+            </div>
+            <div class="footer-links">
+                <a href="{{@p_privacy}}">{{footer.privacy}}</a>
+                <a href="{{@p_about}}">{{footer.contact}}</a>
+            </div>
+            <p class="footer-copyright">© 2026 週読 All rights reserved.</p>
+        </div>
+    </footer>
+    <!--BOOKS_DATA-->
+    {{@i18n_scripts}}
+    <script src="/analytics-config.js"></script>
+    <script src="/script.js"></script>
+    <script src="/newsletter.js"></script>
+    <!-- book reader overlay (トップページ用) -->
+    <div class="book-reader-overlay" id="book-reader-overlay" role="dialog" aria-modal="true" aria-label="{{reader.aria}}">
+      <button class="book-reader-close" id="book-reader-close" aria-label="{{reader.close}}">✕</button>
+      <div class="book-body">
+        <div class="book-front-cover" id="book-cover" aria-hidden="true">
+          <p class="book-front-title" id="home-front-cover-title"></p>
+        </div>
+        <div class="book-spread" id="book-spread">
+          <div class="book-page book-page-right">
+            <div id="book-page-right-text"></div>
+          </div>
+          <div class="book-gutter" aria-hidden="true"></div>
+          <div class="book-page book-page-left">
+            <div id="book-page-left-text"></div>
+          </div>
+        </div>
+        <div class="book-nav-bar">
+          <button class="book-nav-btn" id="book-nav-next" aria-label="{{reader.nextAria}}">{{reader.nextLabel}}</button>
+          <span class="book-spread-indicator" id="book-spread-indicator"></span>
+          <button class="book-nav-btn" id="book-nav-prev" aria-label="{{reader.prevAria}}">{{reader.prevLabel}}</button>
+        </div>
+      </div>
+    </div>
+    <script src="/book-reader.js"></script>
+    <script src="/nav.js"></script>
+</body>
+
+</html>

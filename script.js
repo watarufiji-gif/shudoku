@@ -61,10 +61,10 @@ function initCurrentWeekBadge() {
 
 function applyCurrentWeekBadge() {
     const weekNumber = getCurrentWeekNumberJst();
-    const weekLabel = `第${weekNumber}週`;
+    const weekLabel = formatWeekLabel(weekNumber);
     const start = getCurrentWeeklyBaseDateJst();
     const end = new Date(start.getTime() + (6 * 24 * 60 * 60 * 1000));
-    const weekDate = `${formatJpDate(start)}〜${formatJpDate(end)}`;
+    const weekDate = formatDateRange(start, end);
 
     const homeWeekDateEl = document.getElementById('home-week-date');
     const detailWeekNumberEl = document.getElementById('detail-week-number');
@@ -780,7 +780,7 @@ function initBookMetadataEditor() {
     function applyBookData(title, author, isbn, coverUrl) {
         titleDisplay.textContent = title;
         authorDisplay.textContent = author;
-        coverImage.alt = `今週の一冊: ${title}`;
+        coverImage.alt = `${I18N('alt.thisWeek', '今週の一冊: ')}${title}`;
 
         if (coverUrl && isOfficialImageUrl(coverUrl)) {
             coverImage.src = coverUrl;
@@ -993,7 +993,7 @@ function initMicroCMSContentAutoRefresh() {
         const anch = getWeekStartSaturdayJst(
             parseCmsDate(bk.publishedAt, bk.createdAt, bk.revisedAt) || getCurrentWeeklyBaseDateJst()
         );
-        const weekDate = `${formatJpDate(anch)}〜${formatJpDate(new Date(anch.getTime() + 6 * 24 * 60 * 60 * 1000))}`;
+        const weekDate = formatDateRange(anch, new Date(anch.getTime() + 6 * 24 * 60 * 60 * 1000));
         setTextIfValue(weekDateEl, weekDate);
     }, WEEK_DATE_REFRESH_INTERVAL_MS);
 }
@@ -1105,7 +1105,7 @@ function applyMicroCMSBookToHome(book) {
     const anchor = getWeekStartSaturdayJst(
         parseCmsDate(book.publishedAt, book.createdAt, book.revisedAt) || getCurrentWeeklyBaseDateJst()
     );
-    const weekDate = `${formatJpDate(anchor)}〜${formatJpDate(new Date(anchor.getTime() + 6 * 24 * 60 * 60 * 1000))}`;
+    const weekDate = formatDateRange(anchor, new Date(anchor.getTime() + 6 * 24 * 60 * 60 * 1000));
     const coverUrl = normalized.coverUrl;
     const publisher = normalized.publisher;
 
@@ -1125,13 +1125,13 @@ function applyMicroCMSBookToHome(book) {
     setTitleHtmlIfValue(quoteEl, quote, book.quoteHtml);
     setTextIfValue(weekDateEl, weekDate);
     setDescriptionParagraphs(descriptionEl, description, book.descriptionHtml);
-    const imageApplied = setImageIfSafe(coverEl, coverUrl, title ? `今週の一冊: ${title}` : '');
+    const imageApplied = setImageIfSafe(coverEl, coverUrl, title ? `${I18N('alt.thisWeek', '今週の一冊: ')}${title}` : '');
     if (!imageApplied && coverUrl) {
         setCMSStatus('home', 'coverImageのURL形式またはドメインが許可条件外です。', true);
     }
     if (!imageApplied) {
         hydrateMissingCoverImage(coverEl, book, {
-            alt: title ? `今週の一冊: ${title}` : '',
+            alt: title ? `${I18N('alt.thisWeek', '今週の一冊: ')}${title}` : '',
             scope: 'home'
         });
     }
@@ -1193,13 +1193,13 @@ function applyMicroCMSBookToDetail(book) {
     setTextIfValue(quoteEl, quote);
     setTextIfValue(weekEl, weekLabel);
     setDescriptionParagraphs(descriptionEl, description);
-    const imageApplied = setImageIfSafe(coverEl, coverUrl, title ? `今週の一冊: ${title}` : '');
+    const imageApplied = setImageIfSafe(coverEl, coverUrl, title ? `${I18N('alt.thisWeek', '今週の一冊: ')}${title}` : '');
     if (!imageApplied && coverUrl) {
         setCMSStatus('detail', 'coverImageのURL形式またはドメインが許可条件外です。', true);
     }
     if (!imageApplied) {
         hydrateMissingCoverImage(coverEl, book, {
-            alt: title ? `今週の一冊: ${title}` : '',
+            alt: title ? `${I18N('alt.thisWeek', '今週の一冊: ')}${title}` : '',
             scope: 'detail'
         });
     }
@@ -1288,18 +1288,18 @@ function renderArchiveItems(container, books, options = {}) {
 
     items.forEach((book, index) => {
         const normalized = normalizeBookPayload(book);
-        const title = firstNonEmpty(normalized.title, 'タイトル未設定');
-        const author = firstNonEmpty(normalized.author, '著者未設定');
+        const title = firstNonEmpty(normalized.title, I18N('book.untitled', 'タイトル未設定'));
+        const author = firstNonEmpty(normalized.author, I18N('book.noAuthor', '著者未設定'));
 
         // 週番号: CMS値 → publishedAt からカレンダー計算 → 順番インデックス の優先順
         const weekLabel = (() => {
             const fromCms = firstNonEmpty(
                 normalized.weekLabel,
-                book.weekNumber ? `第${book.weekNumber}週` : ''
+                book.weekNumber ? formatWeekLabel(book.weekNumber) : ''
             );
             if (fromCms) return fromCms;
             const pubDate = parseCmsDate(book.publishedAt, book.createdAt, book.revisedAt);
-            if (pubDate) return `第${getWeekNumberForDate(pubDate)}週`;
+            if (pubDate) return formatWeekLabel(getWeekNumberForDate(pubDate));
             return '';
         })();
 
@@ -1441,7 +1441,7 @@ function resolveWeekDateLabel(book) {
         const nowBase = getCurrentWeeklyBaseDateJst();
         const start = getWeekStartSaturdayJst(nowBase);
         const end = new Date(start.getTime() + (6 * 24 * 60 * 60 * 1000));
-        return `${formatJpDate(start)}〜${formatJpDate(end)}`;
+        return formatDateRange(start, end);
     }
 
     const explicit = firstNonEmpty(book.weekDate, book.dateRange);
@@ -1452,7 +1452,7 @@ function resolveWeekDateLabel(book) {
 
     const start = getWeekStartSaturdayJst(baseDate);
     const end = new Date(start.getTime() + (6 * 24 * 60 * 60 * 1000));
-    return `${formatJpDate(start)}〜${formatJpDate(end)}`;
+    return formatDateRange(start, end);
 }
 
 function isFirstWeekLabel(value) {
@@ -1501,7 +1501,26 @@ function toJstDateOnly(date) {
 }
 
 function formatJpDate(date) {
+    // 日本語以外は、その言語の長い日付表記（date は JST の日付を UTC 0:00 で持つので timeZone: 'UTC'）
+    if (window.shudokuI18n && !window.shudokuI18n.isJa) {
+        try {
+            return new Intl.DateTimeFormat(window.shudokuI18n.lang, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
+        } catch (e) { /* 失敗したら日本語表記 */ }
+    }
     return `${date.getUTCFullYear()}年${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
+}
+
+function formatDateRange(start, end) {
+    return I18N('date.range', '{a}〜{b}', { a: formatJpDate(start), b: formatJpDate(end) });
+}
+
+function formatWeekLabel(n) {
+    return I18N('week.label', '第{n}週', { n });
+}
+
+// 文言の取得（i18n-ui.js が無い環境では、日本語の既定値）
+function I18N(key, fallback, vars) {
+    return window.shudokuI18n ? window.shudokuI18n.t(key, fallback, vars) : String(fallback).replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? vars[k] : m));
 }
 
 function normalizeBookDescription(value) {

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>You're in | Shūdoku 週読</title>
+    <meta name="robots" content="noindex">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://syudoku.com/en/welcome.html">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .welcome-container {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: calc(var(--nav-h) + 59px) 24px 100px;
+            text-align: center;
+        }
+
+        .welcome-title {
+            font-family: 'Shippori Mincho', serif;
+            font-size: clamp(1.4rem, 4vw, 1.9rem);
+            font-weight: 500;
+            line-height: 1.6;
+            color: var(--color-text);
+            margin-bottom: 24px;
+        }
+
+        .welcome-body {
+            font-size: 0.95rem;
+            line-height: 2;
+            color: var(--color-muted, #888);
+        }
+
+        .welcome-link {
+            display: inline-block;
+            margin-top: 40px;
+            font-size: 0.85rem;
+            color: var(--color-text);
+            text-decoration: underline;
+            text-decoration-color: var(--color-accent, #8B7355);
+            text-underline-offset: 4px;
+        }
+
+        .welcome-link:hover {
+            color: var(--color-accent, #8B7355);
+        }
+
+        [hidden] { display: none !important; }
+    </style>
+</head>
+
+<body>
+    <nav class="nav">
+        <div class="nav-container">
+            <a href="/en/" class="nav-logo" aria-label="Shūdoku home">
+                <img src="/assets/logo-mark.png" alt="" class="nav-logo-mark" aria-hidden="true">
+                <span class="nav-logo-word">週読</span>
+            </a>
+            <div class="nav-links">
+                <div id="nav-menu" class="nav-menu">
+                    <a href="/en/about.html">About</a>
+                    <a href="/en/archive.html">Past books</a>
+                    <a href="/my-library.html" hidden aria-hidden="true">Reading log</a>
+                    <a href="/login.html" class="nav-login" hidden aria-hidden="true">Log in</a>
+                </div>
+                <div class="lang-switch" id="lang-switch"><button type="button" class="lang-switch__btn" id="lang-switch-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-switch-menu" aria-label="Language: English"><svg class="lang-switch__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/></svg><span class="lang-switch__name">English</span></button><ul class="lang-switch__menu" id="lang-switch-menu" hidden><li><a href="/welcome.html" lang="ja" hreflang="ja" data-locale="ja">日本語</a></li><li><a href="/en/welcome.html" lang="en" hreflang="en" data-locale="en" aria-current="true">English</a></li><li><a href="/zh-tw/welcome.html" lang="zh-Hant" hreflang="zh-Hant" data-locale="zh-Hant">繁體中文</a></li><li><a href="/zh-cn/welcome.html" lang="zh-Hans" hreflang="zh-Hans" data-locale="zh-Hans">简体中文</a></li><li><a href="/ko/welcome.html" lang="ko" hreflang="ko" data-locale="ko">한국어</a></li></ul></div>
+                <a href="/en/#subscribe" class="nav-cta" hidden aria-hidden="true">Subscribe</a>
+                <button id="nav-menu-toggle" class="nav-hamburger" aria-label="Open menu" aria-expanded="false">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <div class="welcome-container">
+
+            
+            <div id="state-success">
+                <h1 class="welcome-title">You're subscribed.<br>Welcome to Shūdoku.</h1>
+                <p class="welcome-body">
+                    You can close this page.<br>One book will arrive quietly on Saturday morning.
+                </p>
+            </div>
+
+            
+            <div id="state-error" hidden>
+                <h1 class="welcome-title">This link seems<br>to have expired.</h1>
+                <p class="welcome-body">
+                    A link can only be used once.<br>Sign up again and we will send you a new confirmation email.
+                </p>
+                <a href="/en/#subscribe" class="welcome-link">Back to the sign-up form</a>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span class="footer-logo">週読</span>
+                <p class="footer-tagline">One book a week. A quiet hour with yourself.</p>
+            </div>
+            <div class="footer-links">
+                <a href="/en/privacy.html">Privacy Policy</a>
+                <a href="/en/about.html">Contact</a>
+            </div>
+            <p class="footer-copyright">© 2026 週読 All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="/welcome.js"></script>
+    <script type="application/json" id="i18n-data">{"locale":"en","lang":"en","strings":{"week.label":"Week {n}","week.remaining":"{n} weeks left this year","week.last":"The last book of the year","date.range":"{a} – {b}","alt.thisWeek":"This week's book: ","book.untitled":"Untitled","book.noAuthor":"Author unknown","newsletter.sending":"Sending…","newsletter.invalidEmail":"Please enter your email address.","newsletter.success":"Your first email is on its way.\u003cbr>If you cannot find it, check your spam folder.","newsletter.error":"Subscription failed. Please try again.","newsletter.network":"Network error. Please try again.","newsletter.button":"Subscribe","reader.cta":"The rest is in the book.","reader.buy":"See on Amazon","reader.swipe":"Swipe to turn the page","nav.menuOpen":"Open menu","nav.menuClose":"Close menu","archive.count":"{n} books"}}</script>
+    <script src="/i18n-ui.js"></script>
+    <script src="/analytics-config.js"></script>
+    <script src="/ga4.js"></script>
+    <script src="/nav.js"></script>
+</body>
+
+</html>

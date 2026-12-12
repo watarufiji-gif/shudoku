@@ -12,7 +12,7 @@
  *        npx playwright install chromium webkit
  *   2. node scripts/check-overflow.js
  *      オプション:
- *        --pages=index.html,archive.html   対象ページを絞る（省略時は直下の*.html全部）
+ *        --pages=index.html,en/index.html  対象ページを絞る（省略時は直下と /en/ /zh-tw/ /zh-cn/ /ko/ の*.html全部）
  *        --widths=375,390                  対象幅を絞る（省略時は既定の10段階）
  *        --engines=chromium                対象エンジンを絞る（省略時は chromium,webkit）
  *
@@ -77,11 +77,19 @@ function parseArgs() {
 }
 
 function discoverPages() {
-  return fs
-    .readdirSync(ROOT)
-    .filter((f) => f.endsWith('.html'))
-    .filter((f) => !EXCLUDE_PAGES.includes(f))
-    .sort();
+  // 直下の *.html に加え、言語別ディレクトリ（/en/ /zh-tw/ /zh-cn/ /ko/）の *.html も対象にする
+  const { LOCALES } = require('./lib/i18n');
+  const dirs = LOCALES.filter((l) => l.prefix).map((l) => l.prefix.replace(/^\//, ''));
+  const list = (dir) => {
+    const full = dir ? path.join(ROOT, dir) : ROOT;
+    if (!fs.existsSync(full)) return [];
+    return fs
+      .readdirSync(full)
+      .filter((f) => f.endsWith('.html'))
+      .filter((f) => !EXCLUDE_PAGES.includes(f))
+      .map((f) => (dir ? `${dir}/${f}` : f));
+  };
+  return [...list(''), ...dirs.flatMap(list)].sort();
 }
 
 /** ~/.cache/shudoku-check-overflow に自己署名証明書を作成（なければ）。openssl必須。 */
@@ -107,7 +115,7 @@ function startServer() {
 
   const server = https.createServer(options, (req, res) => {
     let reqPath = decodeURIComponent(req.url.split('?')[0]);
-    if (reqPath === '/') reqPath = '/index.html';
+    if (reqPath.endsWith('/')) reqPath += 'index.html'; // / や /en/ はその下の index.html
     let filePath = path.join(ROOT, reqPath);
     if (!filePath.startsWith(ROOT)) {
       res.writeHead(403);

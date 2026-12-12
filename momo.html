@@ -10,10 +10,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <meta name="description" content="「時短」や「効率化」を無条件に良いものとして追いかける癖に、一度ブレーキがかかる。節約した時間で本当は何をしたいのかを問い直し、忙しさそのものを疑えるようになる。">
   <link rel="canonical" href="https://syudoku.com/momo.html">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:url" content="https://syudoku.com/momo.html">
   <meta property="og:type"        content="article">
   <meta property="og:title"       content="モモ | 週読">
   <meta property="og:description" content="「時短」や「効率化」を無条件に良いものとして追いかける癖に、一度ブレーキがかかる。節約した時間で本当は何をしたいのかを問い直し、忙しさそのものを疑えるようになる。">
-  <meta property="og:url"         content="https://syudoku.com/momo.html">
   <meta property="og:image"       content="https://m.media-amazon.com/images/P/4001141272.01.LZZZZZZZ.jpg">
   <meta property="og:site_name"   content="週読">
   <meta name="twitter:card"       content="summary_large_image">
@@ -62,7 +63,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/book-tilt.js" defer></script>
 </head>
 <body>
   <!-- ナビゲーション -->
@@ -77,6 +79,7 @@
           <a href="/about.html">週読について</a>
           <a href="/archive.html">過去の本</a>
         </div>
+        <div class="lang-switch" id="lang-switch"><button type="button" class="lang-switch__btn" id="lang-switch-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-switch-menu" aria-label="言語: 日本語"><svg class="lang-switch__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/></svg><span class="lang-switch__name">日本語</span></button><ul class="lang-switch__menu" id="lang-switch-menu" hidden><li><a href="/momo.html" lang="ja" hreflang="ja" data-locale="ja" aria-current="true">日本語</a></li><li><a href="/en/" lang="en" hreflang="en" data-locale="en">English</a></li><li><a href="/zh-tw/" lang="zh-Hant" hreflang="zh-Hant" data-locale="zh-Hant">繁體中文</a></li><li><a href="/zh-cn/" lang="zh-Hans" hreflang="zh-Hans" data-locale="zh-Hans">简体中文</a></li><li><a href="/ko/" lang="ko" hreflang="ko" data-locale="ko">한국어</a></li></ul></div>
         <a href="/#subscribe" class="nav-cta">購読する</a>
         <button id="nav-menu-toggle" class="nav-hamburger" aria-label="メニューを開く" aria-expanded="false">
           <span></span><span></span><span></span>
@@ -100,10 +103,10 @@
         <!-- 表紙 -->
         <div class="book-visual">
           <div class="book-cover-wrapper">
-            <img src="https://m.media-amazon.com/images/P/4001141272.01.LZZZZZZZ.jpg" alt="モモの表紙" class="book-cover is-reader-trigger" loading="lazy">
-            <span class="book-open-hint" aria-hidden="true">タップして読む↑</span>
+            <div class="book-tilt book-tilt--hero"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4001141272.01.LZZZZZZZ.jpg" alt="モモの表紙" class="book-cover is-reader-trigger" width="300" height="450" fetchpriority="high"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            <span class="book-open-hint" aria-hidden="true"><span class="hint-touch">タップして読む</span><span class="hint-mouse">クリックして読む</span></span>
+            <div class="book-shadow"></div>
           </div>
-          <div class="book-shadow"></div>
         </div>
 
         <!-- テキスト情報（見出し部分：カテゴリ・タイトル・著者・引用） -->
@@ -111,7 +114,7 @@
           <p class="book-category">小説・文学</p>
           <h1 class="book-title">モモ</h1>
           <p class="book-author has-publisher">ミヒャエル・エンデ（大島かおり 訳）</p>
-          <p class="book-publisher">岩波書店（岩波少年文庫）</p>
+          <p class="book-publisher" lang="ja">岩波書店（岩波少年文庫）</p>
 
           
           <!-- この一冊で何が変わるか -->
@@ -147,6 +150,12 @@
             </a>
           </div>
         </div>
+
+        <!-- 本文末の導線（購読 → 過去の本） -->
+        <div class="book-after">
+          <a href="#subscribe" class="book-after-subscribe"><span>毎週土曜、静かな朝に一冊を。</span><span>無料・広告なし。</span><span>メールで受け取る</span></a>
+          <a href="/archive.html" class="book-after-archive">過去の本を見る</a>
+        </div>
       </div>
 
       <!-- 戻るリンク -->
@@ -157,7 +166,7 @@
   </main>
 
   <!-- 購読導線（検索流入を購読者に変換） -->
-  <section style="background:var(--color-bg-warm);border-top:1px solid var(--color-border);padding:60px 20px;">
+  <section id="subscribe" style="background:var(--color-bg-warm);border-top:1px solid var(--color-border);padding:60px 20px;">
     <div style="max-width:540px;margin:0 auto;text-align:center;">
       <p style="font-family:var(--font-serif);font-size:1.2rem;margin-bottom:12px;color:var(--color-text);">次の一冊も、毎週土曜日に届けます</p>
       <p style="font-size:0.85rem;color:var(--color-text-secondary);margin-bottom:28px;line-height:1.8;">
@@ -166,7 +175,7 @@
       <form id="newsletter-form" data-source="search"
             style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
         <input id="newsletter-email" type="email" placeholder="your@email.com" required
-               style="padding:12px 16px;border:1px solid var(--color-border);border-radius:6px;background:var(--color-white);font-size:0.9rem;width:260px;outline:none;">
+               style="padding:12px 16px;border:1px solid var(--color-border);border-radius:6px;background:var(--color-white);font-size:0.9rem;width:260px;max-width:100%;outline:none;">
         <button id="newsletter-submit" type="submit" class="btn btn-amazon" style="min-width:140px;border:0;">
           無料で購読する
         </button>
@@ -215,6 +224,8 @@
   </div>
   <script type="application/json" id="book-reader-data">{"text":"町はずれの円形劇場のあとに、モモという女の子が住みついている。歳もわからない、みなしごの女の子。取り柄はひとつだけ、人の話を聞くのがうまいことだ。モモに話を聞いてもらうと、悩んでいた人はなぜか答えが見つかり、けんかしていた二人は仲直りする。ただ座って、耳を傾けているだけなのに。\n\nある日、町に「灰色の男たち」がやってくる。時間貯蓄銀行の外交員を名乗る彼らは、大人たちにこう囁く。無駄話をやめろ。近道をしろ。あなたの時間を節約して、預けなさい、と。人々は言われるままに時間を切り詰めていく。仕事は速くなり、街はきれいになり、そして誰もが、前より不機嫌になっていく。\n\nこの物語が書かれたのは1973年だ。半世紀前のドイツの児童文学が、なぜいま、これほど胸に刺さるのか。スマホを片手に「時短」を追いかけ、効率を上げるほど時間に追われていく——灰色の男たちに時間を差し出しているのは、たぶん私たちのほうだ。\n\n児童文学の顔をしているが、これは働く大人のための本だ。何のために時間を節約しているのか。節約したその先で、自分はいったい何をしたいのか。モモの静かな問いは、読み終えたあとも長く残る。\n\n週に一冊。それだけでいい。今週は、奪われた時間を取り返す一冊を。","title":"モモ","author":"ミヒャエル・エンデ（大島かおり 訳）","amazonUrl":"https://www.amazon.co.jp/dp/4001141272?tag=syudoku-22"}</script>
   <script src="/book-reader.js"></script>
+  <script type="application/json" id="i18n-data">{"locale":"ja","lang":"ja","strings":{"week.label":"第{n}週","week.remaining":"今年あと{n}週","week.last":"今年最後の一冊","date.range":"{a}〜{b}","alt.thisWeek":"今週の一冊: ","book.untitled":"タイトル未設定","book.noAuthor":"著者未設定","newsletter.sending":"送信中…","newsletter.invalidEmail":"素敵なメールアドレスを打ち込んじゃってください！","newsletter.success":"一通目、さっき旅立ちました。\u003cbr>もし迷惑メールに紛れていたら、拾ってあげてください。","newsletter.error":"登録に失敗しました。もう一度お試しください。","newsletter.network":"通信エラーが発生しました。もう一度お試しください。","newsletter.button":"購読する","reader.cta":"続きは、この一冊で。","reader.buy":"Amazonで見る","reader.swipe":"スワイプでもめくれます","nav.menuOpen":"メニューを開く","nav.menuClose":"メニューを閉じる","archive.count":"{n}冊"},"banner":{}}</script>
+    <script src="/i18n-ui.js"></script>
   <script src="/analytics-config.js"></script>
   <script src="/ga4.js"></script>
   <script src="/newsletter.js"></script>

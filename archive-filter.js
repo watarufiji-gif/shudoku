@@ -13,7 +13,7 @@
         card.style.display = show ? '' : 'none';
         if (show) visible++;
       });
-      if (countEl) countEl.textContent = visible + '冊';
+      if (countEl) countEl.textContent = window.shudokuI18n ? window.shudokuI18n.t('archive.count', '{n}冊', { n: visible }) : visible + '冊';
     }
 
     filterBtns.forEach(function (btn) {
