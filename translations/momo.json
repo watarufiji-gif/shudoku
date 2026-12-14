@@ -1,0 +1,49 @@
+{
+  "slug": "momo",
+  "translations": [
+    {
+      "locale": "en",
+      "title": "Momo",
+      "author": "Michael Ende",
+      "quote": "",
+      "description": "In the ruins of an amphitheater at the edge of town, a girl named Momo has taken up residence. An orphan, her age unknown. She has only one talent: she is good at listening. When Momo listens, a troubled person somehow finds the answer, and two people who were fighting make up. All she does is sit and lend an ear.\n\nOne day, \"the men in grey\" come to town. Calling themselves agents of the Time Savings Bank, they whisper to the adults: stop idle chatter. Take shortcuts. Save your time, and deposit it with us. People cut back their time just as they are told. Work gets faster, the town gets cleaner, and everyone grows more irritable than before.\n\nThis story was written in 1973. Why does a German children's book from half a century ago pierce the heart so hard now? Phone in hand, we chase \"time-saving,\" and the more efficient we become, the more time chases us. Those handing time to the men in grey may well be us.\n\nIt wears the face of children's literature, but this is a book for working adults. What are you saving time for? Once you've saved it, what do you actually want to do? Momo's quiet questions stay with you long after you finish.\n\nOne book a week. That's enough. This week: a book to take back stolen time.",
+      "conclusion": "The habit of chasing \"time-saving\" and \"efficiency\" as unconditional goods gets a brake. You ask again what you really want to do with the time you save, and become able to doubt busyness itself.",
+      "greeting": "This week, a children's literature masterpiece that works on every adult chased by time.",
+      "hasLocalEdition": false,
+      "localStoreURL": ""
+    },
+    {
+      "locale": "zh-Hant",
+      "title": "Momo（モモ）",
+      "author": "Michael Ende",
+      "quote": "",
+      "description": "在城鎮邊緣的圓形劇場遺跡裡，住著一個叫莫莫（Momo）的女孩。連年紀都不知道的孤兒。她只有一項長處，就是很會聽人說話。讓莫莫聽過之後，煩惱的人不知為何找到了答案，吵架的兩人和好了。她明明只是坐著，側耳傾聽。\n\n有一天，「灰色的男人們」來到城鎮。他們自稱是時間儲蓄銀行的業務員，向大人們低聲說：別再閒聊了。走捷徑。把你的時間節省下來，存進來。人們依言一點一點縮減時間。工作變快了，街道變乾淨了，然後每個人，都比以前更易怒了。\n\n這個故事寫於1973年。半世紀前的德國兒童文學，為什麼如今這麼刺中人心？手握手機追逐「省時」，效率越提高，越被時間追著跑——把時間交給灰色男人們的，大概正是我們。\n\n它披著兒童文學的外衣，但這是一本給工作中的大人的書。你為了什麼在節省時間？節省下來之後，自己究竟想做什麼？莫莫安靜的提問，在讀完之後仍久久留在心裡。\n\n一週一本書，這樣就夠了。這週，送上一本奪回被偷走的時間的書。",
+      "conclusion": "無條件把「省時」與「效率化」當成好事去追逐的習慣，被踩了一下煞車。你重新追問，省下來的時間，自己真正想做什麼，也能懷疑「忙」這件事本身。",
+      "greeting": "這週送上對所有被時間追著跑的大人都有效的兒童文學名作。",
+      "hasLocalEdition": false,
+      "localStoreURL": ""
+    },
+    {
+      "locale": "zh-Hans",
+      "title": "Momo（モモ）",
+      "author": "Michael Ende",
+      "quote": "",
+      "description": "在城镇边缘的圆形剧场遗迹里，住着一个叫莫莫（Momo）的女孩。连年纪都不知道的孤儿。她只有一项长处，就是很会听人说话。让莫莫听过之后，烦恼的人不知为何找到了答案，吵架的两人和好了。她明明只是坐着，侧耳倾听。\n\n有一天，“灰色的男人们”来到城镇。他们自称是时间储蓄银行的业务员，向大人们低声说：别再闲聊了。走捷径。把你的时间节省下来，存进来。人们依言一点一点缩减时间。工作变快了，街道变干净了，然后每个人，都比以前更易怒了。\n\n这个故事写于1973年。半个世纪前的德国儿童文学，为什么如今这么刺中人心？手握手机追逐“省时”，效率越提高，越被时间追着跑——把时间交给灰色男人们的，大概正是我们。\n\n它披着儿童文学的外衣，但这是一本给工作中的大人的书。你为了什么在节省时间？节省下来之后，自己究竟想做什么？莫莫安静的提问，在读完之后仍久久留在心里。\n\n每周一本书，这样就够了。这周，送上一本夺回被偷走的时间的书。",
+      "conclusion": "无条件把“省时”与“效率化”当成好事去追逐的习惯，被踩了一下刹车。你重新追问，省下来的时间，自己真正想做什么，也能怀疑“忙”这件事本身。",
+      "greeting": "这周送上对所有被时间追着跑的大人都有效的儿童文学名作。",
+      "hasLocalEdition": false,
+      "localStoreURL": ""
+    },
+    {
+      "locale": "ko",
+      "title": "모모(モモ)",
+      "author": "미하엘 엔데",
+      "quote": "",
+      "description": "마을 변두리 원형 극장 터에 모모라는 여자아이가 눌러살고 있다. 나이도 모르는 고아 소녀. 장점은 단 하나, 남의 이야기를 잘 듣는다는 것이다. 모모에게 이야기를 들려주고 나면 고민하던 사람은 어째서인지 답을 찾고, 싸우던 두 사람은 화해한다. 그저 앉아서 귀를 기울였을 뿐인데.\n\n어느 날 마을에 '회색 신사들'이 찾아온다. 시간저축은행의 외판원을 자처하는 그들은 어른들에게 속삭인다. 쓸데없는 수다는 그만둬라. 지름길로 가라. 당신의 시간을 절약해서 맡겨라. 사람들은 시키는 대로 시간을 줄여 간다. 일은 빨라지고, 거리는 깨끗해지고, 그리고 모두가 전보다 짜증스러워진다.\n\n이 이야기가 쓰인 것은 1973년이다. 반세기 전 독일 아동문학이 지금 왜 이토록 가슴에 박힐까. 스마트폰을 손에 쥐고 '시간 단축'을 쫓으며, 효율을 높일수록 시간에 쫓긴다. 회색 신사들에게 시간을 내주고 있는 건 아마 우리일 것이다.\n\n아동문학의 얼굴을 하고 있지만 이것은 일하는 어른을 위한 책이다. 무엇을 위해 시간을 절약하는가. 절약한 그 끝에서 나는 대체 무엇을 하고 싶은가. 모모의 조용한 물음은 다 읽은 뒤에도 오래 남는다.\n\n일주일에 한 권. 그걸로 충분합니다. 이번 주는 빼앗긴 시간을 되찾는 한 권.",
+      "conclusion": "\"시간 단축\"과 \"효율화\"를 무조건 좋은 것으로 쫓던 버릇에 한 번 제동이 걸린다. 절약한 시간으로 정말 무엇을 하고 싶은지를 다시 묻고, 바쁨 그 자체를 의심할 수 있게 된다.",
+      "greeting": "이번 주는 시간에 쫓기는 모든 어른에게 효과가 있는 아동문학의 명작을 보내 드립니다.",
+      "hasLocalEdition": false,
+      "localStoreURL": ""
+    }
+  ]
+}
