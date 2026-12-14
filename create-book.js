@@ -19,12 +19,21 @@
  *   - 検査通過後、content API に status=draft でPOST → id取得
  *   - management API の reservation で予約公開日時を設定
  *   - 予約設定に失敗しても即時公開はしない（警告を出して手動対応を案内）
+ *
+ * 多言語（任意）:
+ *   - book.json に translations（en / zh-Hant / zh-Hans / ko の配列）があれば、一緒に登録する。
+ *     入っていない言語は登録しない（日本語の登録は止めない）。翻訳 API は呼ばない。
+ *   - book.json の editions（公式の翻訳版タイトル・購入URL）は translations に重ねて反映する。
+ *   - 翻訳に不備があっても日本語の登録は止めず、翻訳だけ外して続行する（警告を出す）。
  */
 
 'use strict';
 
 const fs   = require('fs');
 const path = require('path');
+const {
+  applyEditions, validateTranslations, toMicrocmsItems,
+} = require('./scripts/lib/translations');
 
 const ROOT       = __dirname;
 const BOOK_JSON  = path.join(ROOT, 'book.json');
@@ -302,6 +311,27 @@ async function reservePublish(apiKey, id, publishIso) {
   return { ok: res.ok, status: res.status, statusText: res.statusText, body: text };
 }
 
+// ────────────────────────────── 翻訳 ──────────────────────────────
+
+/** book.json の translations / editions を検査し、microCMS へ送る形にする。無い・不備なら [] */
+function prepareTranslations(raw) {
+  if (raw.translations === undefined || raw.translations === null) return [];
+  if (Array.isArray(raw.translations) && raw.translations.length === 0) return [];
+  const list = Array.isArray(raw.translations)
+    ? applyEditions(raw.translations, raw.editions)
+    : raw.translations;
+  const { errors, warnings } = validateTranslations(list);
+  for (const w of warnings) console.log(`△ 翻訳の警告: ${w}`);
+  if (errors.length) {
+    console.warn('⚠ translations に不備があるため、翻訳なしで日本語だけ登録します:');
+    for (const e of errors) console.warn(`   - ${e}`);
+    return [];
+  }
+  const items = toMicrocmsItems(list);
+  console.log(`✓ 翻訳 ${items.length} 言語を一緒に登録: ${list.map((t) => t.locale).join(' / ')}`);
+  return items;
+}
+
 // ────────────────────────────── メイン ──────────────────────────────
 
 async function main() {
@@ -335,6 +365,10 @@ async function main() {
       body[field] = raw[field];
     }
   }
+
+  // 翻訳（任意）。不備があれば翻訳だけ外す（日本語の登録は止めない）
+  const translationItems = prepareTranslations(raw);
+  if (translationItems.length) body.translations = translationItems;
 
   // 1. 既存の使用済み土曜を取得
   const { usedDates, source } = await fetchUsedDates(apiKey);

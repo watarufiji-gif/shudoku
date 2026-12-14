@@ -1,5 +1,5 @@
 {
-  "_comment": "publishDate は任意。省略すると、空いている次の土曜 09:00 JST に自動で予約公開されます。指定する場合は ISO8601 で土曜 09:00 JST（例: 2026-09-19T09:00:00+09:00）。それ以外の日時はエラーで停止します。_comment 行は送信されません。",
+  "_comment": "publishDate は任意。省略すると、空いている次の土曜 09:00 JST に自動で予約公開されます。指定する場合は ISO8601 で土曜 09:00 JST（例: 2026-09-19T09:00:00+09:00）。それ以外の日時はエラーで停止します。_comment 行は送信されません。 translations は任意（「翻訳も」と頼んだとき Claude Code が書き足す。無い言語は登録しない）。editions は公式の翻訳版がある言語だけ書く（無ければ省略）。",
   "title": "サンプル書名",
   "author": "著者名（訳者名）",
   "publisher": "出版社名",
@@ -10,5 +10,61 @@
   "conclusion": "この一冊で何が変わるか",
   "slug": "url-slug",
   "greeting": "メール挨拶文（冒頭の定型あいさつは不要・本文のみ）",
+  "editions": {
+    "en": {
+      "title": "公式英語版タイトル",
+      "url": "https://www.amazon.com/dp/XXXXXXXXXX"
+    },
+    "zh-Hant": {
+      "title": "繁體版書名",
+      "url": ""
+    }
+  },
+  "translations": [
+    {
+      "locale": "en",
+      "title": "",
+      "author": "",
+      "quote": "",
+      "description": "",
+      "conclusion": "",
+      "greeting": "",
+      "hasLocalEdition": false,
+      "localStoreURL": ""
+    },
+    {
+      "locale": "zh-Hant",
+      "title": "",
+      "author": "",
+      "quote": "",
+      "description": "",
+      "conclusion": "",
+      "greeting": "",
+      "hasLocalEdition": false,
+      "localStoreURL": ""
+    },
+    {
+      "locale": "zh-Hans",
+      "title": "",
+      "author": "",
+      "quote": "",
+      "description": "",
+      "conclusion": "",
+      "greeting": "",
+      "hasLocalEdition": false,
+      "localStoreURL": ""
+    },
+    {
+      "locale": "ko",
+      "title": "",
+      "author": "",
+      "quote": "",
+      "description": "",
+      "conclusion": "",
+      "greeting": "",
+      "hasLocalEdition": false,
+      "localStoreURL": ""
+    }
+  ],
   "publishDate": ""
 }
