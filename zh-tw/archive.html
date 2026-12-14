@@ -9,9 +9,18 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <meta name="description" content="週読至今送出的所有書。可依類型篩選。">
-  <meta name="robots" content="noindex">
-    <link rel="canonical" href="https://syudoku.com/zh-tw/archive.html">
+  <link rel="canonical" href="https://syudoku.com/zh-tw/archive.html">
+    <link rel="alternate" hreflang="ja" href="https://syudoku.com/archive.html">
+    <link rel="alternate" hreflang="en" href="https://syudoku.com/en/archive.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://syudoku.com/zh-tw/archive.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://syudoku.com/zh-cn/archive.html">
+    <link rel="alternate" hreflang="ko" href="https://syudoku.com/ko/archive.html">
+    <link rel="alternate" hreflang="x-default" href="https://syudoku.com/archive.html">
     <meta property="og:locale" content="zh_TW">
+    <meta property="og:locale:alternate" content="ja_JP">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="zh_CN">
+    <meta property="og:locale:alternate" content="ko_KR">
     <meta property="og:url" content="https://syudoku.com/zh-tw/archive.html">
   <meta property="og:type"        content="website">
   <meta property="og:title"       content="過往書單 | 週読">
@@ -70,20 +79,449 @@
     <h1 style="font-family:var(--font-serif);font-size:2rem;margin-bottom:12px;">過往書單</h1>
     <p style="color:var(--color-text-secondary);margin-bottom:0;">
       這是我們至今送出的所有書。
-      <span id="archive-count" style="margin-left:6px;font-weight:500;">0本</span>
+      <span id="archive-count" style="margin-left:6px;font-weight:500;">28本</span>
     </p>
   </header>
 
   <!-- ジャンルフィルター -->
   
+  <div style="padding:0 20px 32px;text-align:center;">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:720px;margin:0 auto;">
+      <button class="archive-filter-btn active" data-category="all">全部</button>
+        <button class="archive-filter-btn" data-category="人文與哲學">人文與哲學</button>
+        <button class="archive-filter-btn" data-category="商業與人生規劃">商業與人生規劃</button>
+        <button class="archive-filter-btn" data-category="小說與文學">小說與文學</button>
+        <button class="archive-filter-btn" data-category="工作與生活方式">工作與生活方式</button>
+        <button class="archive-filter-btn" data-category="散文與人生">散文與人生</button>
+        <button class="archive-filter-btn" data-category="自我成長與成功學">自我成長與成功學</button>
+        <button class="archive-filter-btn" data-category="非虛構與人生">非虛構與人生</button>
+    </div>
+  </div>
 
   <!-- 一覧グリッド -->
   <section style="padding:0 20px 80px;">
     <div class="archive-container">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;" id="archive-grid">
-        <p style="grid-column:1/-1;text-align:center;color:var(--color-text-secondary);padding:40px 0;">
-        目前還沒有繁體中文的過往書單，敬請期待。
-      </p>
+        <a href="/zh-tw/cafune.html" class="archive-card" data-category="小說與文學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4065445841.01.LZZZZZZZ.jpg" alt="Kafune（カフネ） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">小說與文學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Kafune（カフネ）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">阿部曉子</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">「好好吃飯、讓人好好吃飯」的意義，從此不同。你發現做菜是一種愛的表達，想和重要的人圍著溫暖的餐桌坐下。悲傷不會消失，但你會相信，人可以彼此依靠著活下去。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第50週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/soshite-baton-wa-watasareta.html" class="archive-card" data-category="小說與文學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4167915545.01.LZZZZZZZ.jpg" alt="然後，接力棒傳了下去（そして、バトンは渡された） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">小說與文學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">然後，接力棒傳了下去（そして、バトンは渡された）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">瀨尾まいこ</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你看待家人與連結的方式，變得柔軟了一點。不再被血緣與形式限制，你會看見那些珍惜過自己的人，想對身邊的某個人說聲謝謝。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第49週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/tsubaki-bunguten.html" class="archive-card" data-category="小說與文學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4344427610.01.LZZZZZZZ.jpg" alt="山茶文具店（ツバキ文具店） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">小說與文學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">山茶文具店（ツバキ文具店）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">小川糸</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你面對「傳達」的方式變了。你發現有些心意，輕巧的訊息送不到，會想用自己的話，好好告訴重要的人。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第48週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/hon-wo-yomu-hon.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4061592998.01.LZZZZZZZ.jpg" alt="如何閱讀一本書（本を読む本） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">如何閱讀一本書（本を読む本）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">M·J·艾德勒、C·V·范多倫</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">漫不經心的閱讀，變成主動的閱讀。你學會一邊向書提問一邊閱讀，往後拿起的每一本書，收穫都會明顯增加。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第47週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/ikigai-ni-tsuite.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4622081814.01.LZZZZZZZ.jpg" alt="關於生存價值（生きがいについて） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">關於生存價值（生きがいについて）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">神谷美惠子</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你能靜靜地面對「為了什麼而活」這個問題。你發現生存價值不是被給予的，而是被找到的，心裡留下一份希望：即使失去了什麼，人也能找到新的意義。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第46週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/sato-no-sekaishi.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4005002765.01.LZZZZZZZ.jpg" alt="砂糖的世界史（砂糖の世界史） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">砂糖的世界史（砂糖の世界史）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">川北稔</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你培養出懷疑「理所當然之物」的眼光。從一匙砂糖背後，看見貿易、勞動、殖民地的歷史，得到想像日常事物來歷、掌握世界如何相連的視角。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第45週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/chocolate-no-sekaishi.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/412102088X.01.LZZZZZZZ.jpg" alt="巧克力的世界史：近代歐洲打磨出的褐色寶石（チョコレートの世界史） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">巧克力的世界史：近代歐洲打磨出的褐色寶石（チョコレートの世界史）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">武田尚子</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你看身邊事物的方式變了。你發現一粒巧克力的背後，流動著貿易、產業、勞動的歷史，學會想像「理所當然的商品」來歷的求知樂趣。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第44週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/fast-food-nation.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4794219806.01.LZZZZZZZ.jpg" alt="速食吞噬世界（ファストフードが世界を食いつくす） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">速食吞噬世界（ファストフードが世界を食いつくす）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Eric Schlosser</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你對「便宜、快速、方便」照單全收的感覺開始動搖。你會留意到每天入口的食物背後，生產、勞動、環境的成本，也開始思考自己要選擇吃什麼。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第43週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/isha-yousuiro.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4883441555.01.LZZZZZZZ.jpg" alt="醫生開鑿水渠：從阿富汗大地挑戰世界的虛構（医者、用水路を拓く） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">醫生開鑿水渠：從阿富汗大地挑戰世界的虛構（医者、用水路を拓く）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">中村哲</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">「我的工作，對誰有什麼幫助？」這個問題留在心裡。比起漂亮的理念，你會發現為眼前一個人動手的可貴，回到工作的原點。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第42週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/kohaku-no-yume.html" class="archive-card" data-category="小說與文學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4087441210.01.LZZZZZZZ.jpg" alt="琥珀之夢：小說 鳥井信治郎（琥珀の夢 小説 鳥井信治郎） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">小說與文學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">琥珀之夢：小說 鳥井信治郎（琥珀の夢 小説 鳥井信治郎）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">伊集院靜</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你會在一杯酒的背後，看見創造它的人那不可思議的挑戰。敢於挑戰被說「不可能」的事的勇氣，以及在成果出來之前相信好幾年的膽識，安靜地留在心裡。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第41週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/usuke-boys.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4094065709.01.LZZZZZZZ.jpg" alt="宇介男孩：日本葡萄酒的革命兒（ウスケボーイズ） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">宇介男孩：日本葡萄酒的革命兒（ウスケボーイズ）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">河合香織</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你看一杯葡萄酒的方式變了。你會想到酒款與價格背後的「釀造者的熱情與苦鬥」，把人生押在釀出真正的東西上，這種活法的可貴，安靜地留在心裡。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第40週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/batta-wo-taoshini-africa.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4334039898.01.LZZZZZZZ.jpg" alt="前往非洲打倒蝗蟲（バッタを倒しにアフリカへ） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">前往非洲打倒蝗蟲（バッタを倒しにアフリカへ）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">前野ウルド浩太郎</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">「把喜歡的事當工作太天真」這種常識開始動搖。接觸到在穩定之外追夢的人，你會湧起勇氣，朝自己的心真正想去的方向，踏出一步。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第39週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/me-no-mienai-hito.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4334038549.01.LZZZZZZZ.jpg" alt="看不見的人如何看世界（目の見えない人は世界をどう見ているのか） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">看不見的人如何看世界（目の見えない人は世界をどう見ているのか）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">伊藤亞紗</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">以「看得見」為前提的世界觀開始動搖。你把障礙重新看成另一種豐富，而不是缺少，想像他人所感受的世界的能力也隨之擴大。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第38週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/naze-hon-ga-yomenai.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4087213129.01.LZZZZZZZ.jpg" alt="為什麼工作之後就讀不了書了（なぜ働いていると本が読めなくなるのか） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">為什麼工作之後就讀不了書了（なぜ働いていると本が読めなくなるのか）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">三宅香帆</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">「讀不了書，是因為自己意志薄弱」這種成見消失了。從社會這一側重新看待自己遠離閱讀的原因，你得到不責怪自己、再次面對書的契機。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第37週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/boke-masu-kara.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4101042217.01.LZZZZZZZ.jpg" alt="我會失智，請多關照（ぼけますから、よろしくお願いします。） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">我會失智，請多關照（ぼけますから、よろしくお願いします。）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">信友直子</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你面對父母衰老與照護這個容易別過臉去的現實，心態變了。你能不只把它當成悲劇，而是當成彼此扶持的時光，也會想聯絡分隔兩地的家人。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第36週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/kyuni-guai-ga-warukunaru.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4794971567.01.LZZZZZZZ.jpg" alt="突然身體不舒服（急に具合が悪くなる） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">突然身體不舒服（急に具合が悪くなる）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">宮野真生子・磯野真穗</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">那種為了尋找「不會出錯的選擇」而讓未來越縮越窄的活法，稍微鬆開了。你發現人生不是靠預測去猜中，而是在與人相遇中編織出來的，也不再過度害怕不確定。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第35週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/ryori-to-rita.html" class="archive-card" data-category="散文與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4909394451.01.LZZZZZZZ.jpg" alt="料理與利他（料理と利他） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">散文與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">料理與利他（料理と利他）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">土井善晴・中島岳志</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你原本緊繃著「一定要做好」的家事與日常，生出了餘白。你發現努力並不是唯一的誠意，得到一個順著自然、放鬆肩膀生活的視角。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第34週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/tokyo-happy-life.html" class="archive-card" data-category="散文與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4480436073.01.LZZZZZZZ.jpg" alt="年收入90萬日圓的東京快樂生活（年収90万円で東京ハッピーライフ） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">散文與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">年收入90萬日圓的東京快樂生活（年収90万円で東京ハッピーライフ）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">大原扁理</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">「必須賺更多」這個前提，暫時鬆動了。你發現減少支出不是忍耐，而是選擇，不只往增加金錢的方向，也能從減少慾望的方向，為人生創造餘白。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第33週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/tuesdays-with-morrie.html" class="archive-card" data-category="非虛構與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4140810076.01.LZZZZZZZ.jpg" alt="與莫里（Morrie）老師的星期二（モリー先生との火曜日） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">非虛構與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">與莫里（Morrie）老師的星期二（モリー先生との火曜日）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Mitch Albom</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">那些被你用「有一天」拖延下來的事——對人表達感謝、與重要的人共度時光——優先順序提高了。不是把死亡推遠，而是去凝視它，你如何使用今天的這一天，也跟著改變。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第32週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/momo.html" class="archive-card" data-category="小說與文學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4001141272.01.LZZZZZZZ.jpg" alt="Momo（モモ） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">小說與文學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Momo（モモ）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Michael Ende</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">無條件把「省時」與「效率化」當成好事去追逐的習慣，被踩了一下煞車。你重新追問，省下來的時間，自己真正想做什麼，也能懷疑「忙」這件事本身。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第31週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/kodoku-no-susume.html" class="archive-card" data-category="散文與人生"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4121505859.01.LZZZZZZZ.jpg" alt="孤獨的建議：人生後半的活法（孤独のすすめ 人生後半の生き方） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">散文與人生</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">孤獨的建議：人生後半的活法（孤独のすすめ 人生後半の生き方）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">五木寬之</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">「我必須保持年輕」的焦慮，稍微鬆開了。你能把年歲增長，當成季節的更替，而不是損失，也能不害怕地度過獨處的時光。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第30週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/the-catcher-in-the-rye.html" class="archive-card" data-category="小說與文學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4560070512.01.LZZZZZZZ.jpg" alt="麥田捕手（ライ麦畑でつかまえて） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">小說與文學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">麥田捕手（ライ麦畑でつかまえて）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">沙林傑（J.D. Salinger）</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">那些被你用「嗯，就是這樣吧」帶過的日常「妥協」，只有這一次看起來不一樣。它讓你有機會安靜地重新問自己，在哪裡折衷了，又放棄了什麼。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第29週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/as-a-man-thinketh.html" class="archive-card" data-category="自我成長與成功學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4041017912.01.LZZZZZZZ.jpg" alt="As a Man Thinketh（原因と結果の法則） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">自我成長與成功學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">As a Man Thinketh（原因と結果の法則）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">詹姆斯·艾倫（James Allen）</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">你那種把不順的原因往外（環境、他人、運氣）去找的習慣，被卸掉了。「是自己的思考在造就現實」這個視角，從明天開始，安靜地改變你的選擇方式。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第28週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/think-and-grow-rich.html" class="archive-card" data-category="自我成長與成功學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4866431687.01.LZZZZZZZ.jpg" alt="思考致富（巨富を築く思考法） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">自我成長與成功學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">思考致富（巨富を築く思考法）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">拿破崙·希爾（Napoleon Hill）</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">「有一天要做」變成「決定期限，今天就寫下來」。模糊的願望，落實成紙上具體的計畫與每天的習慣。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第27週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/nariwai.html" class="archive-card" data-category="工作與生活方式"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4480434550.01.LZZZZZZZ.jpg" alt="創造「生業」（ナリワイをつくる） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">工作與生活方式</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">創造「生業」（ナリワイをつくる）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">伊藤洋志</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">工作方式的前提，從「忍耐著賺錢」翻轉成「邊玩邊小小地賺」。把時間與健康交給公司之外的選項，開始帶著現實感浮現出來。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第26週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/night-and-fog.html" class="archive-card" data-category="人文與哲學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4622039702.01.LZZZZZZZ.jpg" alt="活出意義來（夜と霧） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">人文與哲學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">活出意義來（夜と霧）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">維克多·弗蘭克（Viktor E. Frankl）</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">失去了「為何工作、為何而活」方向的人，能把視角切換到回答人生提問的那一方。你發現成果與成功並不是意義的全部，在艱難的時期與日常的選擇中，也能找到屬於自己的意義。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第25週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/die-with-zero.html" class="archive-card" data-category="商業與人生規劃"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4478109680.01.LZZZZZZZ.jpg" alt="DIE WITH ZERO（ゼロで死ね） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">商業與人生規劃</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">DIE WITH ZERO（ゼロで死ね）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Bill Perkins</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">被儲蓄的不安困住而動彈不得的人，能夠想著「可以把錢和時間，花在只有現在才能有的經驗上」。你把目光放在比錢更早減少的「時間」與「能去體驗的體力」上，得到自己設計人生用法的視角。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第24週</span></div>
+          </div>
+        </a>
+        <a href="/zh-tw/the-greatest-salesman-in-the-world.html" class="archive-card" data-category="自我成長與成功學"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4041017890.01.LZZZZZZZ.jpg" alt="世界上最偉大的推銷員（世界最強の商人） 封面" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">自我成長與成功學</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">世界上最偉大的推銷員（世界最強の商人）</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Og Mandino</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">每天早晨的心態變了。「選擇好習慣」「把今天當作最後一天來過」這些卷軸裡的話，你可以隨身帶著，作為一天的指針。</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">第23週</span></div>
+          </div>
+        </a>
       </div>
     </div>
   </section>

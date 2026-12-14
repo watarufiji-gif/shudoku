@@ -9,9 +9,18 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <meta name="description" content="슈도쿠가 지금까지 전해 온 책 목록. 장르별로 골라 볼 수 있습니다.">
-  <meta name="robots" content="noindex">
-    <link rel="canonical" href="https://syudoku.com/ko/archive.html">
+  <link rel="canonical" href="https://syudoku.com/ko/archive.html">
+    <link rel="alternate" hreflang="ja" href="https://syudoku.com/archive.html">
+    <link rel="alternate" hreflang="en" href="https://syudoku.com/en/archive.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://syudoku.com/zh-tw/archive.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://syudoku.com/zh-cn/archive.html">
+    <link rel="alternate" hreflang="ko" href="https://syudoku.com/ko/archive.html">
+    <link rel="alternate" hreflang="x-default" href="https://syudoku.com/archive.html">
     <meta property="og:locale" content="ko_KR">
+    <meta property="og:locale:alternate" content="ja_JP">
+    <meta property="og:locale:alternate" content="en_US">
+    <meta property="og:locale:alternate" content="zh_TW">
+    <meta property="og:locale:alternate" content="zh_CN">
     <meta property="og:url" content="https://syudoku.com/ko/archive.html">
   <meta property="og:type"        content="website">
   <meta property="og:title"       content="지난 책 | 슈도쿠 週読">
@@ -70,20 +79,449 @@
     <h1 style="font-family:var(--font-serif);font-size:2rem;margin-bottom:12px;">지난 책</h1>
     <p style="color:var(--color-text-secondary);margin-bottom:0;">
       지금까지 전해 온 책 목록입니다.
-      <span id="archive-count" style="margin-left:6px;font-weight:500;">0권</span>
+      <span id="archive-count" style="margin-left:6px;font-weight:500;">28권</span>
     </p>
   </header>
 
   <!-- ジャンルフィルター -->
   
+  <div style="padding:0 20px 32px;text-align:center;">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:720px;margin:0 auto;">
+      <button class="archive-filter-btn active" data-category="all">전체</button>
+        <button class="archive-filter-btn" data-category="논픽션·인생론">논픽션·인생론</button>
+        <button class="archive-filter-btn" data-category="비즈니스·인생 설계">비즈니스·인생 설계</button>
+        <button class="archive-filter-btn" data-category="소설·문학">소설·문학</button>
+        <button class="archive-filter-btn" data-category="에세이·인생론">에세이·인생론</button>
+        <button class="archive-filter-btn" data-category="인문·철학">인문·철학</button>
+        <button class="archive-filter-btn" data-category="일하는 방식·사는 방식">일하는 방식·사는 방식</button>
+        <button class="archive-filter-btn" data-category="자기계발·성공 철학">자기계발·성공 철학</button>
+    </div>
+  </div>
 
   <!-- 一覧グリッド -->
   <section style="padding:0 20px 80px;">
     <div class="archive-container">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;" id="archive-grid">
-        <p style="grid-column:1/-1;text-align:center;color:var(--color-text-secondary);padding:40px 0;">
-        아직 한국어로 읽을 수 있는 지난 책이 없습니다. 곧 찾아뵙겠습니다.
-      </p>
+        <a href="/ko/cafune.html" class="archive-card" data-category="소설·문학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4065445841.01.LZZZZZZZ.jpg" alt="카후네(カフネ) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">소설·문학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">카후네(カフネ)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">아베 아키코</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">'제대로 먹고, 먹이는 일'의 의미가 달라진다. 요리가 사랑의 표현임을 알게 되고, 소중한 사람과 따뜻한 식탁에 둘러앉고 싶어진다. 슬픔은 사라지지 않아도, 사람은 서로 기대어 살아갈 수 있다고 믿게 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제50주</span></div>
+          </div>
+        </a>
+        <a href="/ko/soshite-baton-wa-watasareta.html" class="archive-card" data-category="소설·문학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4167915545.01.LZZZZZZZ.jpg" alt="그리고, 바통은 넘겨졌다(そして、バトンは渡された) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">소설·문학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">그리고, 바통은 넘겨졌다(そして、バトンは渡された)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">세오 마이코</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">가족과 관계를 바라보는 눈이 조금 부드러워진다. 혈연이나 형식에 얽매이지 않고 나를 아껴 준 사람들이 보이며, 가까운 누군가에게 고맙다는 말을 전하고 싶어진다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제49주</span></div>
+          </div>
+        </a>
+        <a href="/ko/tsubaki-bunguten.html" class="archive-card" data-category="소설·문학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4344427610.01.LZZZZZZZ.jpg" alt="쓰바키 문구점(ツバキ文具店) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">소설·문학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">쓰바키 문구점(ツバキ文具店)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">오가와 이토</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;전한다&quot;는 일을 대하는 방식이 달라진다. 가벼운 메시지로는 닿지 않는 마음이 있음을 깨닫고, 소중한 사람에게 내 말로 제대로 전하고 싶어진다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제48주</span></div>
+          </div>
+        </a>
+        <a href="/ko/hon-wo-yomu-hon.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4061592998.01.LZZZZZZZ.jpg" alt="독서의 기술(本を読む本) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">독서의 기술(本を読む本)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">M. J. 애들러, C. V. 도런</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">막연한 독서가 능동적인 독서로 바뀐다. 책에 질문을 던지며 읽는 기술이 몸에 붙어, 앞으로 손에 드는 한 권 한 권에서 얻는 것이 분명히 늘어난다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제47주</span></div>
+          </div>
+        </a>
+        <a href="/ko/ikigai-ni-tsuite.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4622081814.01.LZZZZZZZ.jpg" alt="삶의 보람에 대하여(生きがいについて) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">삶의 보람에 대하여(生きがいについて)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">가미야 미에코</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;무엇을 위해 사는가&quot;라는 물음에 조용히 마주할 수 있게 된다. 삶의 보람은 주어지는 것이 아니라 찾아내는 것임을 깨닫고, 무언가를 잃어도 사람은 새로운 의미를 찾을 수 있다는 희망이 마음에 남는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제46주</span></div>
+          </div>
+        </a>
+        <a href="/ko/sato-no-sekaishi.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4005002765.01.LZZZZZZZ.jpg" alt="설탕의 세계사(砂糖の世界史) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">설탕의 세계사(砂糖の世界史)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">가와키타 미노루</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;당연하게 있는 것&quot;을 의심하는 눈이 길러진다. 설탕 한 스푼 뒤에 무역·노동·식민지의 역사가 보이면서, 일상 사물의 내력을 상상하고 세계의 연결을 파악하는 시선을 얻는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제45주</span></div>
+          </div>
+        </a>
+        <a href="/ko/chocolate-no-sekaishi.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/412102088X.01.LZZZZZZZ.jpg" alt="초콜릿의 세계사: 근대 유럽이 갈고닦은 갈색 보석(チョコレートの世界史) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">초콜릿의 세계사: 근대 유럽이 갈고닦은 갈색 보석(チョコレートの世界史)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">다케다 나오코</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">가까운 사물을 보는 눈이 달라진다. 초콜릿 한 알 뒤로 무역·산업·노동의 역사가 흐르고 있음을 알고, &quot;당연하게 있는 상품&quot;의 내력을 상상하는 지적인 즐거움이 몸에 붙는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제44주</span></div>
+          </div>
+        </a>
+        <a href="/ko/fast-food-nation.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4794219806.01.LZZZZZZZ.jpg" alt="패스트푸드가 세상을 먹어 치운다(ファストフードが世界を食いつくす) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">패스트푸드가 세상을 먹어 치운다(ファストフードが世界を食いつくす)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">에릭 슐로서(Eric Schlosser)</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;싸고, 빠르고, 편리하면 좋다&quot;는 감각이 흔들린다. 매일 먹는 것 뒤에 있는 생산·노동·환경의 비용에 눈이 가고, 내가 무엇을 골라 먹을지 생각하게 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제43주</span></div>
+          </div>
+        </a>
+        <a href="/ko/isha-yousuiro.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4883441555.01.LZZZZZZZ.jpg" alt="의사, 용수로를 열다: 아프간 대지에서 세계의 허구에 맞서다(医者、用水路を拓く) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">의사, 용수로를 열다: 아프간 대지에서 세계의 허구에 맞서다(医者、用水路を拓く)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">나카무라 데쓰</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;내 일은 누구에게 어떤 도움이 되고 있는가&quot;라는 물음이 가슴에 남는다. 훌륭한 이념보다 눈앞의 한 사람을 위해 손을 움직이는 일의 귀함을 깨닫고, 일의 원점으로 돌아가게 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제42주</span></div>
+          </div>
+        </a>
+        <a href="/ko/kohaku-no-yume.html" class="archive-card" data-category="소설·문학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4087441210.01.LZZZZZZZ.jpg" alt="호박의 꿈: 소설 도리이 신지로(琥珀の夢 小説 鳥井信治郎) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">소설·문학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">호박의 꿈: 소설 도리이 신지로(琥珀の夢 小説 鳥井信治郎)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">이주인 시즈카</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">한 잔의 술 너머로 그것을 만들어 낸 사람의 터무니없는 도전이 보이게 된다. &quot;안 된다&quot;는 말을 듣는 일에 도전하는 용기와, 결과가 나올 때까지 몇 년이고 믿는 담력의 귀함이 조용히 가슴에 남는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제41주</span></div>
+          </div>
+        </a>
+        <a href="/ko/usuke-boys.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4094065709.01.LZZZZZZZ.jpg" alt="우스케 보이즈: 일본 와인의 혁명아들(ウスケボーイズ) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">우스케 보이즈: 일본 와인의 혁명아들(ウスケボーイズ)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">가와이 가오리</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">한 잔의 와인이 달리 보인다. 상표와 가격 너머에 있는 &quot;만든 이의 열정과 고투&quot;에 생각이 미치고, 진짜를 만드는 데 인생을 거는 삶의 귀함이 조용히 가슴에 남는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제40주</span></div>
+          </div>
+        </a>
+        <a href="/ko/batta-wo-taoshini-africa.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4334039898.01.LZZZZZZZ.jpg" alt="메뚜기를 쓰러뜨리러 아프리카로(バッタを倒しにアフリカへ) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">메뚜기를 쓰러뜨리러 아프리카로(バッタを倒しにアフリカへ)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">마에노 울드 고타로</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;좋아하는 일을 직업으로 삼는 건 안일하다&quot;는 상식이 흔들린다. 안정의 바깥에서 꿈을 쫓는 사람을 만나며, 내 마음이 정말 향하고 싶은 방향으로 한 걸음 내디딜 용기가 솟는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제39주</span></div>
+          </div>
+        </a>
+        <a href="/ko/me-no-mienai-hito.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4334038549.01.LZZZZZZZ.jpg" alt="눈이 보이지 않는 사람은 세계를 어떻게 보고 있는가(目の見えない人は世界をどう見ているのか) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">눈이 보이지 않는 사람은 세계를 어떻게 보고 있는가(目の見えない人は世界をどう見ているのか)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">이토 아사</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;보인다&quot;를 전제로 했던 세계를 받아들이는 방식이 흔들린다. 장애를 결여가 아닌 다른 풍요로 다시 바라보게 되고, 타인이 느끼는 세계를 상상하는 힘이 넓어진다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제38주</span></div>
+          </div>
+        </a>
+        <a href="/ko/naze-hon-ga-yomenai.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4087213129.01.LZZZZZZZ.jpg" alt="왜 일하면 책을 읽을 수 없게 되는가(なぜ働いていると本が読めなくなるのか) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">왜 일하면 책을 읽을 수 없게 되는가(なぜ働いていると本が読めなくなるのか)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">미야케 가호</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;책을 못 읽는 건 내 의지가 약해서다&quot;라는 믿음이 사라진다. 독서에서 멀어진 원인을 사회 쪽에서 다시 바라보며, 나를 탓하지 않고 다시 책과 마주할 계기를 얻는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제37주</span></div>
+          </div>
+        </a>
+        <a href="/ko/boke-masu-kara.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4101042217.01.LZZZZZZZ.jpg" alt="치매에 걸릴 테니 잘 부탁드립니다(ぼけますから、よろしくお願いします。) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">치매에 걸릴 테니 잘 부탁드립니다(ぼけますから、よろしくお願いします。)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">노부토모 나오코</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">부모의 늙음과 간병이라는, 외면하기 쉬운 현실을 대하는 마음가짐이 달라진다. 그것을 비극으로만이 아니라 서로 의지하는 시간으로 받아들이게 되고, 떨어져 사는 가족에게 연락하고 싶어진다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제36주</span></div>
+          </div>
+        </a>
+        <a href="/ko/kyuni-guai-ga-warukunaru.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4794971567.01.LZZZZZZZ.jpg" alt="갑자기 몸이 안 좋아지다(急に具合が悪くなる) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">갑자기 몸이 안 좋아지다(急に具合が悪くなる)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">미야노 마키코·이소노 마호</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;실수하지 않는 선택&quot;을 찾느라 미래를 좁혀 온 삶의 방식이 조금 풀린다. 삶은 예측해서 맞히는 것이 아니라 누군가와 만나며 엮어 가는 것임을 깨닫고, 불확실함을 지나치게 두려워하지 않게 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제35주</span></div>
+          </div>
+        </a>
+        <a href="/ko/ryori-to-rita.html" class="archive-card" data-category="에세이·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4909394451.01.LZZZZZZZ.jpg" alt="요리와 이타(料理と利他) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">에세이·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">요리와 이타(料理と利他)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">도이 요시하루·나카지마 다케시</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;제대로 해야 한다&quot;며 힘을 주던 집안일과 일상에 여백이 생긴다. 애쓰는 것만이 성실함은 아님을 깨닫고, 자연을 따라 어깨의 힘을 빼고 살아가는 관점을 얻는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제34주</span></div>
+          </div>
+        </a>
+        <a href="/ko/tokyo-happy-life.html" class="archive-card" data-category="에세이·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4480436073.01.LZZZZZZZ.jpg" alt="연 수입 90만 엔으로 도쿄 해피 라이프(年収90万円で東京ハッピーライフ) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">에세이·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">연 수입 90만 엔으로 도쿄 해피 라이프(年収90万円で東京ハッピーライフ)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">오하라 헨리</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;더 벌어야 한다&quot;는 전제가 한 번 느슨해진다. 지출을 줄이는 것은 인내가 아니라 선택임을 깨닫고, 돈을 늘리는 방향만이 아니라 욕심을 줄이는 방향으로도 삶의 여백을 만들 수 있게 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제33주</span></div>
+          </div>
+        </a>
+        <a href="/ko/tuesdays-with-morrie.html" class="archive-card" data-category="논픽션·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4140810076.01.LZZZZZZZ.jpg" alt="모리 선생님과의 화요일(モリー先生との火曜日) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">논픽션·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">모리 선생님과의 화요일(モリー先生との火曜日)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">미치 앨봄</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;언젠가&quot;로 미뤄 온, 사람에게 감사를 전하는 일과 소중한 사람과 시간을 보내는 일의 우선순위가 올라간다. 죽음을 멀리하는 대신 바라봄으로써 오늘 하루를 쓰는 방식이 달라진다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제32주</span></div>
+          </div>
+        </a>
+        <a href="/ko/momo.html" class="archive-card" data-category="소설·문학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4001141272.01.LZZZZZZZ.jpg" alt="모모(モモ) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">소설·문학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">모모(モモ)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">미하엘 엔데</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;시간 단축&quot;과 &quot;효율화&quot;를 무조건 좋은 것으로 쫓던 버릇에 한 번 제동이 걸린다. 절약한 시간으로 정말 무엇을 하고 싶은지를 다시 묻고, 바쁨 그 자체를 의심할 수 있게 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제31주</span></div>
+          </div>
+        </a>
+        <a href="/ko/kodoku-no-susume.html" class="archive-card" data-category="에세이·인생론"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4121505859.01.LZZZZZZZ.jpg" alt="고독의 권유: 인생 후반의 삶의 방식(孤独のすすめ 人生後半の生き方) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">에세이·인생론</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">고독의 권유: 인생 후반의 삶의 방식(孤独のすすめ 人生後半の生き方)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">이쓰키 히로유키</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;아직 젊어야 한다&quot;는 초조함이 조금 풀린다. 나이 드는 것을 손실이 아니라 계절의 바뀜으로 받아들이고, 혼자 있는 시간을 두려워하지 않고 보낼 수 있게 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제30주</span></div>
+          </div>
+        </a>
+        <a href="/ko/the-catcher-in-the-rye.html" class="archive-card" data-category="소설·문학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4560070512.01.LZZZZZZZ.jpg" alt="호밀밭의 파수꾼(ライ麦畑でつかまえて) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">소설·문학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">호밀밭의 파수꾼(ライ麦畑でつかまえて)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">J.D. 샐린저</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;뭐, 그런 거지&quot; 하며 흘려보낸 일상의 &quot;타협&quot;이 딱 한 번 다르게 보인다. 내가 어디서 절충했고 무엇을 포기했는지를 조용히 되묻는 계기가 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제29주</span></div>
+          </div>
+        </a>
+        <a href="/ko/as-a-man-thinketh.html" class="archive-card" data-category="자기계발·성공 철학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4041017912.01.LZZZZZZZ.jpg" alt="As a Man Thinketh(原因と結果の法則) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">자기계발·성공 철학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">As a Man Thinketh(原因と結果の法則)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">제임스 앨런(James Allen)</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">잘 안 되는 이유를 바깥(환경·타인·운)에서 찾는 버릇이 떨어져 나간다. &quot;내 생각이 현실을 만들고 있다&quot;는 관점이 내일부터의 선택 방식을 조용히 바꾼다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제28주</span></div>
+          </div>
+        </a>
+        <a href="/ko/think-and-grow-rich.html" class="archive-card" data-category="자기계발·성공 철학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4866431687.01.LZZZZZZZ.jpg" alt="생각하라 그러면 부자가 되리라(巨富を築く思考法) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">자기계발·성공 철학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">생각하라 그러면 부자가 되리라(巨富を築く思考法)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">나폴레온 힐(Napoleon Hill)</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;언젠가 한다&quot;가 &quot;기한을 정해 오늘 써 본다&quot;로 바뀐다. 막연한 소망이 종이 위의 구체적인 계획과 매일의 습관으로 내려앉는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제27주</span></div>
+          </div>
+        </a>
+        <a href="/ko/nariwai.html" class="archive-card" data-category="일하는 방식·사는 방식"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4480434550.01.LZZZZZZZ.jpg" alt="나리와이를 만들다(ナリワイをつくる) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">일하는 방식·사는 방식</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">나리와이를 만들다(ナリワイをつくる)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">이토 히로시</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">일하는 방식의 전제가 &quot;참고 번다&quot;에서 &quot;놀면서 작게 번다&quot;로 뒤집힌다. 회사에 시간과 건강을 내주는 것 말고 다른 선택지가 현실감 있게 보이기 시작한다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제26주</span></div>
+          </div>
+        </a>
+        <a href="/ko/night-and-fog.html" class="archive-card" data-category="인문·철학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4622039702.01.LZZZZZZZ.jpg" alt="죽음의 수용소에서(夜と霧) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">인문·철학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">죽음의 수용소에서(夜と霧)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">빅터 프랭클(Viktor E. Frankl)</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;무엇을 위해 일하고 살아가는가&quot;를 놓쳤던 사람이 삶이 던지는 물음에 답하는 쪽으로 시점을 바꿀 수 있게 된다. 성과나 성공만이 의미가 아님을 깨닫고, 힘든 시기와 일상의 선택에서도 나만의 의미를 찾아낼 수 있게 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제25주</span></div>
+          </div>
+        </a>
+        <a href="/ko/die-with-zero.html" class="archive-card" data-category="비즈니스·인생 설계"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4478109680.01.LZZZZZZZ.jpg" alt="DIE WITH ZERO(ゼロで死ね) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">비즈니스·인생 설계</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">DIE WITH ZERO(ゼロで死ね)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">빌 퍼킨스(Bill Perkins)</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">저축 불안으로 움직이지 못하던 사람이 &quot;지금밖에 할 수 없는 경험에 돈과 시간을 써도 된다&quot;고 생각할 수 있게 된다. 돈보다 먼저 줄어드는 &quot;시간&quot;과 &quot;경험할 체력&quot;에 눈을 돌리고, 삶의 쓰임새를 스스로 설계하는 관점을 얻는다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제24주</span></div>
+          </div>
+        </a>
+        <a href="/ko/the-greatest-salesman-in-the-world.html" class="archive-card" data-category="자기계발·성공 철학"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4041017890.01.LZZZZZZZ.jpg" alt="세상에서 가장 위대한 세일즈맨(世界最強の商人) 표지" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">자기계발·성공 철학</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">세상에서 가장 위대한 세일즈맨(世界最強の商人)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">오그 만디노(Og Mandino)</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">매일 아침의 마음가짐이 달라진다. &quot;좋은 습관을 고른다&quot;, &quot;오늘을 마지막 날처럼 산다&quot; 같은 두루마리의 말을 내 하루의 지침으로 품고 다닐 수 있게 된다.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">제23주</span></div>
+          </div>
+        </a>
       </div>
     </div>
   </section>

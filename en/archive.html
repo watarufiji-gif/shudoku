@@ -9,9 +9,18 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <meta name="description" content="Every book Shūdoku has delivered so far. Filter by genre.">
-  <meta name="robots" content="noindex">
-    <link rel="canonical" href="https://syudoku.com/en/archive.html">
+  <link rel="canonical" href="https://syudoku.com/en/archive.html">
+    <link rel="alternate" hreflang="ja" href="https://syudoku.com/archive.html">
+    <link rel="alternate" hreflang="en" href="https://syudoku.com/en/archive.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://syudoku.com/zh-tw/archive.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://syudoku.com/zh-cn/archive.html">
+    <link rel="alternate" hreflang="ko" href="https://syudoku.com/ko/archive.html">
+    <link rel="alternate" hreflang="x-default" href="https://syudoku.com/archive.html">
     <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="ja_JP">
+    <meta property="og:locale:alternate" content="zh_TW">
+    <meta property="og:locale:alternate" content="zh_CN">
+    <meta property="og:locale:alternate" content="ko_KR">
     <meta property="og:url" content="https://syudoku.com/en/archive.html">
   <meta property="og:type"        content="website">
   <meta property="og:title"       content="Back issues | Shūdoku 週読">
@@ -70,20 +79,449 @@
     <h1 style="font-family:var(--font-serif);font-size:2rem;margin-bottom:12px;">Back issues</h1>
     <p style="color:var(--color-text-secondary);margin-bottom:0;">
       Every book we have delivered so far.
-      <span id="archive-count" style="margin-left:6px;font-weight:500;">0 books</span>
+      <span id="archive-count" style="margin-left:6px;font-weight:500;">28 books</span>
     </p>
   </header>
 
   <!-- ジャンルフィルター -->
   
+  <div style="padding:0 20px 32px;text-align:center;">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:720px;margin:0 auto;">
+      <button class="archive-filter-btn active" data-category="all">All</button>
+        <button class="archive-filter-btn" data-category="Business &amp; Life Design">Business &amp; Life Design</button>
+        <button class="archive-filter-btn" data-category="Essays &amp; Life">Essays &amp; Life</button>
+        <button class="archive-filter-btn" data-category="Fiction &amp; Literature">Fiction &amp; Literature</button>
+        <button class="archive-filter-btn" data-category="Humanities &amp; Philosophy">Humanities &amp; Philosophy</button>
+        <button class="archive-filter-btn" data-category="Nonfiction &amp; Life">Nonfiction &amp; Life</button>
+        <button class="archive-filter-btn" data-category="Self-improvement &amp; Success">Self-improvement &amp; Success</button>
+        <button class="archive-filter-btn" data-category="Work &amp; Living">Work &amp; Living</button>
+    </div>
+  </div>
 
   <!-- 一覧グリッド -->
   <section style="padding:0 20px 80px;">
     <div class="archive-container">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;" id="archive-grid">
-        <p style="grid-column:1/-1;text-align:center;color:var(--color-text-secondary);padding:40px 0;">
-        No back issues in English yet. Please check back soon.
-      </p>
+        <a href="/en/cafune.html" class="archive-card" data-category="Fiction &amp; Literature"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4065445841.01.LZZZZZZZ.jpg" alt="Cover of Kafune (カフネ)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Fiction &amp; Literature</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Kafune (カフネ)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Akiko Abe</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">What it means to eat well, and to feed someone, changes. You see that cooking is a way of showing love, and you want to sit down at a warm table with the people who matter. Grief doesn't disappear, but you start to believe people can live by leaning on each other.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 50</span></div>
+          </div>
+        </a>
+        <a href="/en/soshite-baton-wa-watasareta.html" class="archive-card" data-category="Fiction &amp; Literature"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4167915545.01.LZZZZZZZ.jpg" alt="Cover of And Then the Baton Was Passed (そして、バトンは渡された)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Fiction &amp; Literature</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">And Then the Baton Was Passed (そして、バトンは渡された)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Maiko Seo</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Your view of family and connection softens a little. Beyond blood and form, you notice the people who cared for you, and you want to tell someone close to you, thank you.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 49</span></div>
+          </div>
+        </a>
+        <a href="/en/tsubaki-bunguten.html" class="archive-card" data-category="Fiction &amp; Literature"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4344427610.01.LZZZZZZZ.jpg" alt="Cover of Tsubaki Stationery (ツバキ文具店)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Fiction &amp; Literature</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Tsubaki Stationery (ツバキ文具店)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Ito Ogawa</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">How you approach &quot;telling someone&quot; changes. You notice that some feelings never arrive in a quick message, and you want to say it properly, in your own words, to someone who matters.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 48</span></div>
+          </div>
+        </a>
+        <a href="/en/hon-wo-yomu-hon.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4061592998.01.LZZZZZZZ.jpg" alt="Cover of How to Read a Book" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">How to Read a Book</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Mortimer J. Adler and Charles Van Doren</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Casual reading turns into active reading. You pick up the skill of asking questions as you read, and what you take from every book you open from now on grows noticeably.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 47</span></div>
+          </div>
+        </a>
+        <a href="/en/ikigai-ni-tsuite.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4622081814.01.LZZZZZZZ.jpg" alt="Cover of On Ikigai (生きがいについて)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">On Ikigai (生きがいについて)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Mieko Kamiya</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">You become able to face the question &quot;What am I living for?&quot; quietly. You realize that ikigai is not given but found, and you are left with hope: even after losing something, people can find new meaning.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 46</span></div>
+          </div>
+        </a>
+        <a href="/en/sato-no-sekaishi.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4005002765.01.LZZZZZZZ.jpg" alt="Cover of A World History of Sugar (砂糖の世界史)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">A World History of Sugar (砂糖の世界史)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Minoru Kawakita</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">You learn to doubt what seems ordinary. Behind one spoonful of sugar you start to see the history of trade, labor, and colonies, and you gain a way of imagining where everyday things come from and how the world is connected.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 45</span></div>
+          </div>
+        </a>
+        <a href="/en/chocolate-no-sekaishi.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/412102088X.01.LZZZZZZZ.jpg" alt="Cover of A World History of Chocolate: The Brown Jewel Polished by Modern Europe (チョコレートの世界史)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">A World History of Chocolate: The Brown Jewel Polished by Modern Europe (チョコレートの世界史)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Naoko Takeda</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">How you see familiar things changes. You notice that the history of trade, industry, and labor flows behind one piece of chocolate, and you gain the intellectual pleasure of imagining where an &quot;ordinary product&quot; comes from.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 44</span></div>
+          </div>
+        </a>
+        <a href="/en/fast-food-nation.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4794219806.01.LZZZZZZZ.jpg" alt="Cover of Fast Food Nation" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Fast Food Nation</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Eric Schlosser</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Your unconditional faith in &quot;cheap, fast, convenient&quot; starts to waver. You see the costs in production, labor, and the environment behind what you eat every day, and you begin to think about what you choose to eat.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 43</span></div>
+          </div>
+        </a>
+        <a href="/en/isha-yousuiro.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4883441555.01.LZZZZZZZ.jpg" alt="Cover of A Doctor Digs a Canal: Taking On the World's Fictions from the Land of Afghanistan (医者、用水路を拓く)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">A Doctor Digs a Canal: Taking On the World's Fictions from the Land of Afghanistan (医者、用水路を拓く)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Tetsu Nakamura</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The question &quot;Who does my work help, and how?&quot; stays with you. You realize the worth of moving your hands for the one person in front of you, more than any grand ideal, and you are brought back to the origin of work.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 42</span></div>
+          </div>
+        </a>
+        <a href="/en/kohaku-no-yume.html" class="archive-card" data-category="Fiction &amp; Literature"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4087441210.01.LZZZZZZZ.jpg" alt="Cover of Amber Dream: A Novel of Shinjiro Torii (琥珀の夢 小説 鳥井信治郎)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Fiction &amp; Literature</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Amber Dream: A Novel of Shinjiro Torii (琥珀の夢 小説 鳥井信治郎)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Shizuka Ijuin</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Behind a single glass, you begin to see the extraordinary challenge of the person who made it. The courage to take on what others call impossible, and the grit to keep believing for years until results come, stay quietly in your heart.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 41</span></div>
+          </div>
+        </a>
+        <a href="/en/usuke-boys.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4094065709.01.LZZZZZZZ.jpg" alt="Cover of Usuke Boys: The Revolutionaries of Japanese Wine (ウスケボーイズ)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Usuke Boys: The Revolutionaries of Japanese Wine (ウスケボーイズ)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Kaori Kawai</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">How you see a glass of wine changes. You begin to think of &quot;the maker's passion and struggle&quot; beyond the label and the price, and the worth of a life staked on making the real thing stays quietly in your heart.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 40</span></div>
+          </div>
+        </a>
+        <a href="/en/batta-wo-taoshini-africa.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4334039898.01.LZZZZZZZ.jpg" alt="Cover of Off to Africa to Defeat the Locusts (バッタを倒しにアフリカへ)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Off to Africa to Defeat the Locusts (バッタを倒しにアフリカへ)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Koutaro Ould Maeno (前野ウルド浩太郎)</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The common sense that &quot;making a living from what you love is naive&quot; wavers. Meeting a person who chases a dream outside stability, you find the courage to take one step toward where your own heart truly wants to go.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 39</span></div>
+          </div>
+        </a>
+        <a href="/en/me-no-mienai-hito.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4334038549.01.LZZZZZZZ.jpg" alt="Cover of How Do Blind People See the World? (目の見えない人は世界をどう見ているのか)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">How Do Blind People See the World? (目の見えない人は世界をどう見ているのか)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Asa Ito</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The way you took the world, assuming &quot;being able to see,&quot; starts to sway. You reframe disability not as lack but as another kind of richness, and your power to imagine the world others feel grows.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 38</span></div>
+          </div>
+        </a>
+        <a href="/en/naze-hon-ga-yomenai.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4087213129.01.LZZZZZZZ.jpg" alt="Cover of Why Can't We Read Books When We Work? (なぜ働いていると本が読めなくなるのか)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Why Can't We Read Books When We Work? (なぜ働いていると本が読めなくなるのか)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Kaho Miyake</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The belief that &quot;I can't read because my will is weak&quot; disappears. By seeing why you drifted from reading from society's side, you get a chance to face books again without blaming yourself.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 37</span></div>
+          </div>
+        </a>
+        <a href="/en/boke-masu-kara.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4101042217.01.LZZZZZZZ.jpg" alt="Cover of I Might Get Dementia This Year, So Please Take Care of Me (ぼけますから、よろしくお願いします。)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">I Might Get Dementia This Year, So Please Take Care of Me (ぼけますから、よろしくお願いします。)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Naoko Nobutomo</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">How you face the reality of a parent's aging and care, which is easy to look away from, changes. You can take it not only as tragedy but as time spent supporting each other, and you want to call the family who live far away.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 36</span></div>
+          </div>
+        </a>
+        <a href="/en/kyuni-guai-ga-warukunaru.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4794971567.01.LZZZZZZZ.jpg" alt="Cover of Suddenly Feeling Unwell (急に具合が悪くなる)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Suddenly Feeling Unwell (急に具合が悪くなる)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Makiko Miyano and Maho Isono</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">A way of living that narrowed your future by looking for &quot;the choice that cannot go wrong&quot; loosens a little. You realize that life is not something you predict and get right, but something you weave while meeting people, and you become less afraid of uncertainty.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 35</span></div>
+          </div>
+        </a>
+        <a href="/en/ryori-to-rita.html" class="archive-card" data-category="Essays &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4909394451.01.LZZZZZZZ.jpg" alt="Cover of Cooking and Altruism (料理と利他)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Essays &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Cooking and Altruism (料理と利他)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Yoshiharu Doi and Takeshi Nakajima</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Room opens up in the housework and daily life you tensed over, thinking &quot;I have to do it properly.&quot; You see that trying hard is not the only form of sincerity, and you gain a way of living along with nature, with your shoulders relaxed.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 34</span></div>
+          </div>
+        </a>
+        <a href="/en/tokyo-happy-life.html" class="archive-card" data-category="Essays &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4480436073.01.LZZZZZZZ.jpg" alt="Cover of Happy Life in Tokyo on 900,000 Yen a Year (年収90万円で東京ハッピーライフ)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Essays &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Happy Life in Tokyo on 900,000 Yen a Year (年収90万円で東京ハッピーライフ)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Henri Ohara (大原扁理)</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The assumption that &quot;I have to earn more&quot; loosens, for a moment. You realize that spending less is a choice, not endurance, and you can make room in your life not only by increasing money but by reducing wants.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 33</span></div>
+          </div>
+        </a>
+        <a href="/en/tuesdays-with-morrie.html" class="archive-card" data-category="Nonfiction &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4140810076.01.LZZZZZZZ.jpg" alt="Cover of Tuesdays with Morrie" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Nonfiction &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Tuesdays with Morrie</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Mitch Albom</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The priority of what you kept putting off with &quot;someday,&quot; thanking people and spending time with those who matter, rises. By looking at death rather than keeping it far away, how you use today changes.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 32</span></div>
+          </div>
+        </a>
+        <a href="/en/momo.html" class="archive-card" data-category="Fiction &amp; Literature"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4001141272.01.LZZZZZZZ.jpg" alt="Cover of Momo" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Fiction &amp; Literature</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Momo</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Michael Ende</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The habit of chasing &quot;time-saving&quot; and &quot;efficiency&quot; as unconditional goods gets a brake. You ask again what you really want to do with the time you save, and become able to doubt busyness itself.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 31</span></div>
+          </div>
+        </a>
+        <a href="/en/kodoku-no-susume.html" class="archive-card" data-category="Essays &amp; Life"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4121505859.01.LZZZZZZZ.jpg" alt="Cover of The Case for Solitude: How to Live the Second Half of Life (孤独のすすめ 人生後半の生き方)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Essays &amp; Life</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">The Case for Solitude: How to Live the Second Half of Life (孤独のすすめ 人生後半の生き方)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Hiroyuki Itsuki</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The anxiety that &quot;I have to stay young&quot; loosens a little. You take aging not as loss but as the turning of seasons, and you become able to spend time alone without fear.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 30</span></div>
+          </div>
+        </a>
+        <a href="/en/the-catcher-in-the-rye.html" class="archive-card" data-category="Fiction &amp; Literature"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4560070512.01.LZZZZZZZ.jpg" alt="Cover of The Catcher in the Rye" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Fiction &amp; Literature</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">The Catcher in the Rye</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">J.D. Salinger</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The everyday &quot;compromises&quot; you let pass with &quot;well, that's how things are&quot; look different, just once. It gives you a chance to quietly ask again where you settled, and what you gave up.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 29</span></div>
+          </div>
+        </a>
+        <a href="/en/as-a-man-thinketh.html" class="archive-card" data-category="Self-improvement &amp; Success"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4041017912.01.LZZZZZZZ.jpg" alt="Cover of As a Man Thinketh" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Self-improvement &amp; Success</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">As a Man Thinketh</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">James Allen</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The habit of looking outside (circumstances, other people, luck) for why things don't work comes loose. The view that &quot;my thinking is creating my reality&quot; quietly changes how you choose from tomorrow.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 28</span></div>
+          </div>
+        </a>
+        <a href="/en/think-and-grow-rich.html" class="archive-card" data-category="Self-improvement &amp; Success"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4866431687.01.LZZZZZZZ.jpg" alt="Cover of Think and Grow Rich" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Self-improvement &amp; Success</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Think and Grow Rich</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Napoleon Hill</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">&quot;Someday&quot; turns into &quot;set a deadline, and write it down today.&quot; Vague desire comes down into a concrete plan on paper and a daily habit.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 27</span></div>
+          </div>
+        </a>
+        <a href="/en/nariwai.html" class="archive-card" data-category="Work &amp; Living"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4480434550.01.LZZZZZZZ.jpg" alt="Cover of Create a Nariwai: Making Your Own Livelihood (ナリワイをつくる)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Work &amp; Living</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Create a Nariwai: Making Your Own Livelihood (ナリワイをつくる)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Hiroshi Ito</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">The premise of how you work flips from &quot;endure and earn&quot; to &quot;earn a little while playing.&quot; Options other than handing your time and health over to a company start to look real.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 26</span></div>
+          </div>
+        </a>
+        <a href="/en/night-and-fog.html" class="archive-card" data-category="Humanities &amp; Philosophy"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4622039702.01.LZZZZZZZ.jpg" alt="Cover of Man's Search for Meaning (夜と霧)" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Humanities &amp; Philosophy</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Man's Search for Meaning (夜と霧)</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Viktor E. Frankl</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Someone who had lost sight of &quot;what I work and live for&quot; can switch to the side that answers the questions life asks. You see that results and success are not the only meaning, and you can find your own meaning in hard times and in everyday choices.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 25</span></div>
+          </div>
+        </a>
+        <a href="/en/die-with-zero.html" class="archive-card" data-category="Business &amp; Life Design"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4478109680.01.LZZZZZZZ.jpg" alt="Cover of Die with Zero" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Business &amp; Life Design</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">Die with Zero</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Bill Perkins</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Someone frozen by anxiety over savings comes to think, &quot;I can spend money and time on experiences I can only have now.&quot; You turn to the &quot;time&quot; and &quot;strength to experience&quot; that run out before money does, and gain a view for designing how you use your life.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 24</span></div>
+          </div>
+        </a>
+        <a href="/en/the-greatest-salesman-in-the-world.html" class="archive-card" data-category="Self-improvement &amp; Success"
+          style="display:block;text-decoration:none;color:inherit;background:var(--color-white);border:1px solid var(--color-border);border-radius:8px;overflow:hidden;transition:box-shadow .2s;">
+          <div style="display:flex;gap:16px;padding:16px;">
+            <div style="flex-shrink:0;">
+              <div class="book-tilt book-tilt--card"><div class="book-tilt__inner"><img src="https://m.media-amazon.com/images/P/4041017890.01.LZZZZZZZ.jpg" alt="Cover of The Greatest Salesman in the World" width="64" height="92" loading="lazy"><span class="book-tilt__gloss" aria-hidden="true"></span></div></div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-size:0.72rem;color:var(--color-text-muted);letter-spacing:.06em;margin:0 0 4px;">Self-improvement &amp; Success</p>
+              <h3 style="font-size:0.95rem;font-weight:500;margin:0 0 4px;color:var(--color-text);line-height:1.4;">The Greatest Salesman in the World</h3>
+              <p  style="font-size:0.82rem;color:var(--color-text-secondary);margin:0 0 6px;">Og Mandino</p>
+              <p style="font-size:0.78rem;color:var(--color-text-secondary);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">Your morning mindset changes. You can carry the words of the scrolls, such as &quot;choose good habits&quot; and &quot;live today as if it were the last day,&quot; as a guide for your day.</p>
+            </div>
+            <div style="flex-shrink:0;align-self:flex-start;"><span style="font-size:0.7rem;color:var(--color-text-muted);white-space:nowrap;">Week 23</span></div>
+          </div>
+        </a>
       </div>
     </div>
   </section>
