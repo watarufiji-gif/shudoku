@@ -1,6 +1,13 @@
 [build]
   command = "node scripts/generate-pages.js"
   functions = "netlify/functions"
+  # docs/・CLAUDE.md・translations/ だけが変わった push はビルドしない（クレジット節約）。
+  # 終了コード 0 = スキップ、1 = ビルド。差分が1件でもあれば（これら以外のファイルが変わっていれば）ビルドする。
+  # 次のどれかに当てはまるときは、差分を見ずに必ずビルドする：
+  #  - INCOMING_HOOK_URL が入っている（microCMS の Webhook など build hook 経由）
+  #  - CACHED_COMMIT_REF が空（初回など。差分比較できない）
+  #  - CACHED_COMMIT_REF と COMMIT_REF が同じ（手動の作り直し・キャッシュ切れ。差分が空でスキップされてしまうのを防ぐ）
+  ignore = "[ -z \"$INCOMING_HOOK_URL\" ] && [ -n \"$CACHED_COMMIT_REF\" ] && [ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)docs' ':(exclude)CLAUDE.md' ':(exclude)translations'"
 
 [functions]
   node_bundler = "esbuild"
